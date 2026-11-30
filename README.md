@@ -13,6 +13,10 @@ PWA mobile-first de **acompanhamento diário de bem-estar**:<br>
 
 <br>
 
+<img src="docs/capa.webp" alt="Telas do Bloomy: Corpo, Hoje e Saúde" width="100%" />
+
+<br>
+
 ![Next.js](https://img.shields.io/badge/Next.js_16-A78BD0?style=for-the-badge&logo=nextdotjs&logoColor=white)
 ![React](https://img.shields.io/badge/React_19-8768BC?style=for-the-badge&logo=react&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-C76E9E?style=for-the-badge&logo=typescript&logoColor=white)
