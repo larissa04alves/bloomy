@@ -70,3 +70,16 @@ describe("estoque de remédio", () => {
     expect(notificationFor(slot({ type: "meds", count: 2 })).title).toBe("Hora do remédio");
   });
 });
+
+describe("estoque com menos de 1 dose", () => {
+  test("sobra fração de dose: não diz que acabou", () => {
+    expect(notificationFor(slot({ type: "meds", refId: "stock:m1", label: "Vitamina D", count: 0.5 })).body).toBe(
+      "Vitamina D: resta menos de 1 dose. Hora de repor.",
+    );
+  });
+  test("2,5 doses arredonda para baixo", () => {
+    expect(notificationFor(slot({ type: "meds", refId: "stock:m1", label: "Vitamina D", count: 2.5 })).body).toBe(
+      "Vitamina D: restam 2 doses. Hora de repor.",
+    );
+  });
+});

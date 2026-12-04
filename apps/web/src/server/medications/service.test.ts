@@ -230,4 +230,18 @@ describe("aviso de estoque acabando", () => {
     const refilled = await updateMedication(db, userId, med.id, { stock: 30 });
     expect(refilled?.lowStockNotifiedAt).toBeNull();
   });
+
+  test("desmarcar até passar do limite e editar (o modal reenvia o estoque) não é reposição", async () => {
+    const db = await createTestDb();
+    const userId = await createTestUser(db);
+    const med = await createMedication(db, userId, { name: "Vitamina D", stock: 6, times: ["09:00"] });
+    const input = { medicationId: med.id, time: "09:00", day: "2026-12-04" };
+    await markIntake(db, userId, input); // 6 → 5: acabando
+    const notifiedAt = new Date();
+    await db.update(medication).set({ lowStockNotifiedAt: notifiedAt }).where(eq(medication.id, med.id));
+    await unmarkIntake(db, userId, input); // 5 → 6
+
+    const edited = await updateMedication(db, userId, med.id, { name: "Vitamina D3", stock: 6 });
+    expect(edited?.lowStockNotifiedAt).toEqual(notifiedAt);
+  });
 });

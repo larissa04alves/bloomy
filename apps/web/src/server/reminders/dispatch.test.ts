@@ -10,7 +10,14 @@ import { cleanupTestDbs, createTestDb, createTestUser } from "@/server/shared/te
 import { createMedication, deactivateMedication } from "@/server/medications/service";
 import { createWorkout } from "@/server/workout/service";
 import { startSession } from "@/server/workout/session";
-import { claimStaleSessions, loadCycle, loadLowStock, loadReminderRows, SEND_OPTIONS } from "./dispatch";
+import {
+  claimStaleSessions,
+  loadCycle,
+  loadLowStock,
+  loadReminderRows,
+  markLowStockNotified,
+  SEND_OPTIONS,
+} from "./dispatch";
 import { TOLERANCE_MINUTES } from "./slots";
 
 afterAll(cleanupTestDbs);
@@ -282,5 +289,42 @@ describe("loadLowStock", () => {
       { medicationId: low.id, name: "Baixo", time: "08:00", doses: 5 },
       { medicationId: xarope.id, name: "Xarope", time: "08:00", doses: 4 },
     ]);
+  });
+});
+
+describe("loadLowStock com dose decimal", () => {
+  test("0,3 ml com dose de 0,1 ml são 3 doses, não 2", async () => {
+    const { db, userId } = await setup();
+    await createMedication(db, userId, { name: "Gotas", stock: 0.3, doseAmount: 0.1, doseUnit: "ml", times: ["08:00"] });
+    expect((await loadLowStock(db, userId))[0].doses).toBe(3);
+  });
+});
+
+describe("markLowStockNotified", () => {
+  const notifiedAt = async (db: Awaited<ReturnType<typeof setup>>["db"], id: string) =>
+    (await db.select().from(medication).where(eq(medication.id, id)))[0].lowStockNotifiedAt;
+
+  test("marca o remédio que segue acabando", async () => {
+    const { db, userId } = await setup();
+    const med = await createMedication(db, userId, { name: "A", stock: 3, times: ["08:00"] });
+    const now = new Date("2026-12-04T12:00:00Z");
+    await markLowStockNotified(db, med.id, now);
+    expect(await notifiedAt(db, med.id)).toEqual(now);
+  });
+
+  test("reposto durante o envio: não marca, o próximo 'acabando' ainda avisa", async () => {
+    const { db, userId } = await setup();
+    const med = await createMedication(db, userId, { name: "A", stock: 30, times: ["08:00"] });
+    await markLowStockNotified(db, med.id, new Date());
+    expect(await notifiedAt(db, med.id)).toBeNull();
+  });
+
+  test("já avisado mantém a data do primeiro aviso", async () => {
+    const { db, userId } = await setup();
+    const med = await createMedication(db, userId, { name: "A", stock: 3, times: ["08:00"] });
+    const first = new Date("2026-12-01T12:00:00Z");
+    await markLowStockNotified(db, med.id, first);
+    await markLowStockNotified(db, med.id, new Date("2026-12-04T12:00:00Z"));
+    expect(await notifiedAt(db, med.id)).toEqual(first);
   });
 });

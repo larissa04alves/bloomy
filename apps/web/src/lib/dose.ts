@@ -52,8 +52,14 @@ export function stockLabel(stock: number | null, unit: DoseUnit): string | null 
  *  ou 50 ml de 10 por dose. */
 export const LOW_STOCK_DOSES = 5;
 
+/** Quantas doses o estoque rende. round(…, 4) como o estoque: 0,3 / 0,1 daria 2,999…, e a
+ *  conta de 2 casas (0,45 / 0,09) erraria o limite. */
+export function dosesLeft(stock: number, doseAmount: number): number {
+  return Math.round((stock / doseAmount) * 1e4) / 1e4;
+}
+
 export function isLowStock(stock: number | null, doseAmount: number): boolean {
-  return stock !== null && stock <= doseAmount * LOW_STOCK_DOSES;
+  return stock !== null && dosesLeft(stock, doseAmount) <= LOW_STOCK_DOSES;
 }
 
 /** Texto do input ("2,5", "10") → número; vazio ou inválido → null. */

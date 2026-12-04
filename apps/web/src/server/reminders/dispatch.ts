@@ -19,7 +19,7 @@ import { DEFAULT_GOAL_TARGETS } from "@/lib/api-types";
 import { getCycleState, listDays, pillTodayFrom } from "@/server/cycle/service";
 import { deducePeriods } from "@/server/cycle/calc";
 import { addDays, dayFor, daysBetween, previousDay } from "@/server/shared/day";
-import { isLowStock } from "@/lib/dose";
+import { dosesLeft, isLowStock, LOW_STOCK_DOSES } from "@/lib/dose";
 import { isStale, STALE_AFTER_MS } from "@/lib/workout-stale";
 import { notificationFor, staleWorkoutNotification, type Notification } from "./messages";
 import { listReminders, REMINDER_TYPES } from "./service";
@@ -114,10 +114,7 @@ export async function dispatchReminders(db: Db, now: Date = new Date()): Promise
 
       // Só entregue conta como avisado: falha ou `miss` tentam de novo no dia seguinte.
       if (delivered && slot.refId.startsWith("stock:")) {
-        await db
-          .update(medication)
-          .set({ lowStockNotifiedAt: now })
-          .where(eq(medication.id, slot.refId.slice("stock:".length)));
+        await markLowStockNotified(db, slot.refId.slice("stock:".length), now);
       }
     }
   }
@@ -422,8 +419,23 @@ export async function loadLowStock(db: Db, userId: string): Promise<UserState["l
       medicationId: m.id,
       name: m.name,
       time: [...m.times].sort()[0],
-      doses: Math.floor((m.stock ?? 0) / m.doseAmount),
+      doses: dosesLeft(m.stock ?? 0, m.doseAmount),
     }));
+}
+
+/** Grava o aviso só se o remédio segue acabando e sem aviso: repor durante o envio
+ *  (até 10s por aparelho) não pode deixar o estoque cheio marcado como avisado. */
+export async function markLowStockNotified(db: Db, medicationId: string, now: Date): Promise<void> {
+  await db
+    .update(medication)
+    .set({ lowStockNotifiedAt: now })
+    .where(
+      and(
+        eq(medication.id, medicationId),
+        isNull(medication.lowStockNotifiedAt),
+        sql`round(${medication.stock} / ${medication.doseAmount}, 4) <= ${LOW_STOCK_DOSES}`,
+      ),
+    );
 }
 
 /** O app não guarda quais dias da semana a pessoa treina (o onboarding grava só o

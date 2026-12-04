@@ -82,7 +82,7 @@ export async function updateMedication(
 ): Promise<Medication | null> {
   return db.transaction(async (tx) => {
     const [before] = await tx
-      .select({ doseUnit: medication.doseUnit })
+      .select({ doseUnit: medication.doseUnit, stock: medication.stock })
       .from(medication)
       .where(and(eq(medication.id, medicationId), eq(medication.userId, userId)));
 
@@ -101,8 +101,11 @@ export async function updateMedication(
       .where(eq(medication.id, medicationId))
       .returning();
 
-    // Reposto acima do limite: o próximo "acabando" merece aviso de novo.
-    if (updated.lowStockNotifiedAt && !isLowStock(updated.stock, updated.doseAmount)) {
+    // Reposição = a edição aumentou o estoque e ele saiu do limite. O modal reenvia o estoque
+    // a cada edição, e desmarcar uma toma também o sobe: nenhum dos dois é reposição.
+    const refilled =
+      input.stock != null && (before.stock === null || input.stock > before.stock);
+    if (updated.lowStockNotifiedAt && refilled && !isLowStock(updated.stock, updated.doseAmount)) {
       [updated] = await tx
         .update(medication)
         .set({ lowStockNotifiedAt: null })

@@ -4,6 +4,7 @@ import {
   formatDose,
   formatQuantity,
   hasAtMostDecimals,
+  dosesLeft,
   isLowStock,
   parseQuantity,
   sanitizeQuantity,
@@ -90,5 +91,17 @@ describe("isLowStock", () => {
   });
   it("sem estoque cadastrado nunca acaba", () => {
     expect(isLowStock(null, 1)).toBe(false);
+  });
+});
+
+describe("dosesLeft", () => {
+  it("divide sem resíduo de float (0,3 ml com dose de 0,1 são 3 doses)", () => {
+    expect(dosesLeft(0.3, 0.1)).toBe(3);
+    expect(dosesLeft(0.6, 0.2)).toBe(3);
+    expect(dosesLeft(7.5, 1)).toBe(7.5);
+  });
+  it("dose decimal no limite exato conta como acabando", () => {
+    expect(isLowStock(0.45, 0.09)).toBe(true);
+    expect(isLowStock(0.5, 0.1)).toBe(true);
   });
 });
