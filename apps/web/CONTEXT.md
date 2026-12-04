@@ -54,7 +54,7 @@ A confirmação de um remédio em um horário previsto de um dia. As tomas esper
 _Avoid_: dose (dose é a quantidade no cadastro, ex.: "1 comprimido")
 
 **Estoque**:
-Quantidade restante de um remédio, na mesma unidade da dose (comp., ml, g, scoop…). Cada toma confirmada desconta a quantidade da dose, sem passar de zero; desmarcar devolve o que aquela toma descontou.
+Quantidade restante de um remédio, na mesma unidade da dose (comp., ml, g, scoop…). Cada toma confirmada desconta a quantidade da dose, sem passar de zero; desmarcar devolve o que aquela toma descontou. Com 5 doses ou menos o estoque está acabando: um aviso por push sai uma vez, no 1º horário do dia do remédio, e só volta depois de repor acima disso.
 
 ### Peso
 

@@ -73,6 +73,8 @@ export type IntakeSlot = {
   name: string;
   doseAmount: number;
   doseUnit: DoseUnit;
+  /** Estoque atual do remédio (o mesmo em todos os horários dele). */
+  stock: number | null;
   time: string;
   taken: boolean;
 };

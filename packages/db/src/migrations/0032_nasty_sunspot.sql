@@ -1,0 +1,1 @@
+ALTER TABLE `medication` ADD `low_stock_notified_at` integer;

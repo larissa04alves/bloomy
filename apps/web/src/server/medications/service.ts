@@ -7,7 +7,9 @@ import {
   type DoseUnit,
   type Medication,
 } from "@bloomy/db/schema/body";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, sql } from "drizzle-orm";
+
+import { isLowStock } from "@/lib/dose";
 
 /** Mesma precisão que o `round(…, 4)` do estoque, para o delta devolvido bater com o descontado. */
 const round4 = (n: number) => Math.round(n * 1e4) / 1e4;
@@ -17,13 +19,14 @@ export type IntakeSlot = {
   name: string;
   doseAmount: number;
   doseUnit: DoseUnit;
+  stock: number | null;
   time: string;
   taken: boolean;
 };
 
 /** Tomas do dia derivam do cadastro; só a confirmação é fato (CONTEXT.md). */
 export function deriveIntakes(
-  meds: Pick<Medication, "id" | "name" | "doseAmount" | "doseUnit" | "times">[],
+  meds: Pick<Medication, "id" | "name" | "doseAmount" | "doseUnit" | "stock" | "times">[],
   taken: { medicationId: string; time: string }[],
 ): IntakeSlot[] {
   const takenSet = new Set(taken.map((t) => `${t.medicationId}|${t.time}`));
@@ -35,6 +38,7 @@ export function deriveIntakes(
         name: med.name,
         doseAmount: med.doseAmount,
         doseUnit: med.doseUnit,
+        stock: med.stock,
         time,
         taken: takenSet.has(`${med.id}|${time}`),
       })),
@@ -78,13 +82,13 @@ export async function updateMedication(
 ): Promise<Medication | null> {
   return db.transaction(async (tx) => {
     const [before] = await tx
-      .select({ doseUnit: medication.doseUnit })
+      .select({ doseUnit: medication.doseUnit, stock: medication.stock })
       .from(medication)
       .where(and(eq(medication.id, medicationId), eq(medication.userId, userId)));
 
     if (!before) return null;
 
-    const [updated] = await tx
+    let [updated] = await tx
       .update(medication)
       .set({
         ...(input.name !== undefined && { name: input.name }),
@@ -96,6 +100,18 @@ export async function updateMedication(
       })
       .where(eq(medication.id, medicationId))
       .returning();
+
+    // Reposição = a edição aumentou o estoque e ele saiu do limite. O modal reenvia o estoque
+    // a cada edição, e desmarcar uma toma também o sobe: nenhum dos dois é reposição.
+    const refilled =
+      input.stock != null && (before.stock === null || input.stock > before.stock);
+    if (updated.lowStockNotifiedAt && refilled && !isLowStock(updated.stock, updated.doseAmount)) {
+      [updated] = await tx
+        .update(medication)
+        .set({ lowStockNotifiedAt: null })
+        .where(and(eq(medication.id, medicationId), isNotNull(medication.lowStockNotifiedAt)))
+        .returning();
+    }
 
     // O delta das tomas já feitas está na unidade antiga: devolvê-lo no estoque novo
     // misturaria unidades, então desmarcar essas tomas deixa de devolver.

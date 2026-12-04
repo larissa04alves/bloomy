@@ -27,6 +27,7 @@ function state(over: Partial<UserState> = {}): UserState {
     reminders: Object.values(R),
     water: { totalMl: 0, goalMl: 2000 },
     meds: [],
+    lowStock: [],
     workout: { hasActive: true, doneToday: false },
     mind: { checkedInToday: false },
     events: [],
@@ -157,6 +158,38 @@ describe("remédios", () => {
       state({ meds: [{ time: "08:00", pending: 1 }, { time: "08:05", pending: 2 }] }),
     );
     expect(due.filter((d) => d.type === "meds").map((d) => d.slot)).toEqual(["08:00", "08:05"]);
+  });
+
+  const lowStock = [{ medicationId: "m1", name: "Vitamina D", time: "08:00", doses: 4 }];
+
+  test("estoque acabando sai no 1º horário do remédio, separado do 'hora do remédio'", () => {
+    const due = dueSlotsAt(at("2026-07-06T11:00:00Z"), state({ lowStock }));
+    expect(due.filter((d) => d.refId === "stock:m1")).toEqual([
+      {
+        reminderId: R.meds.id,
+        type: "meds",
+        day: "2026-07-06",
+        slot: "08:00",
+        refId: "stock:m1",
+        action: "send",
+        count: 4,
+        label: "Vitamina D",
+      },
+    ]);
+  });
+
+  test("lembrete de remédios desligado silencia o aviso de estoque", () => {
+    const due = dueSlotsAt(
+      at("2026-07-06T11:00:00Z"),
+      state({ lowStock, reminders: [{ ...R.meds, enabled: false }] }),
+    );
+    expect(due).toEqual([]);
+  });
+
+  test("aviso de estoque já entregue hoje não repete", () => {
+    const delivered = new Set([deliveryKey(R.meds.id, "2026-07-06", "08:00", "stock:m1")]);
+    const due = dueSlotsAt(at("2026-07-06T11:05:00Z"), state({ lowStock, delivered }));
+    expect(due.some((d) => d.refId === "stock:m1")).toBe(false);
   });
 });
 

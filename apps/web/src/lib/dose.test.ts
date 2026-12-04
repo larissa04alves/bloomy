@@ -4,8 +4,11 @@ import {
   formatDose,
   formatQuantity,
   hasAtMostDecimals,
+  dosesLeft,
+  isLowStock,
   parseQuantity,
   sanitizeQuantity,
+  stockLabel,
 } from "./dose";
 
 describe("formatDose", () => {
@@ -63,5 +66,42 @@ describe("hasAtMostDecimals", () => {
     expect(hasAtMostDecimals(30)).toBe(true);
     expect(hasAtMostDecimals(0.00006)).toBe(false);
     expect(hasAtMostDecimals(0.1255)).toBe(false);
+  });
+});
+
+describe("stockLabel", () => {
+  it("mostra o que resta na unidade da dose", () => {
+    expect(stockLabel(28, "comp")).toBe("28 comp. em estoque");
+    expect(stockLabel(1, "capsula")).toBe("1 cápsula em estoque");
+    expect(stockLabel(9.5, "ml")).toBe("9,5 ml em estoque");
+  });
+  it("zerado avisa; sem estoque cadastrado não mostra nada", () => {
+    expect(stockLabel(0, "comp")).toBe("sem estoque");
+    expect(stockLabel(null, "comp")).toBeNull();
+  });
+});
+
+describe("isLowStock", () => {
+  it("acaba quando sobram 5 doses ou menos, na unidade da dose", () => {
+    expect(isLowStock(5, 1)).toBe(true);
+    expect(isLowStock(6, 1)).toBe(false);
+    expect(isLowStock(50, 10)).toBe(true);
+    expect(isLowStock(51, 10)).toBe(false);
+    expect(isLowStock(0, 1)).toBe(true);
+  });
+  it("sem estoque cadastrado nunca acaba", () => {
+    expect(isLowStock(null, 1)).toBe(false);
+  });
+});
+
+describe("dosesLeft", () => {
+  it("divide sem resíduo de float (0,3 ml com dose de 0,1 são 3 doses)", () => {
+    expect(dosesLeft(0.3, 0.1)).toBe(3);
+    expect(dosesLeft(0.6, 0.2)).toBe(3);
+    expect(dosesLeft(7.5, 1)).toBe(7.5);
+  });
+  it("dose decimal no limite exato conta como acabando", () => {
+    expect(isLowStock(0.45, 0.09)).toBe(true);
+    expect(isLowStock(0.5, 0.1)).toBe(true);
   });
 });

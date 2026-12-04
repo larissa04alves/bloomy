@@ -76,6 +76,8 @@ export type UserState = {
   water: { totalMl: number; goalMl: number };
   /** Horários distintos de remédios ativos e quantas tomas seguem pendentes hoje. */
   meds: { time: string; pending: number }[];
+  /** Remédios com estoque acabando ainda não avisados; `time` é o 1º horário do dia. */
+  lowStock: { medicationId: string; name: string; time: string; doses: number }[];
   workout: { hasActive: boolean; doneToday: boolean };
   mind: { checkedInToday: boolean };
   events: HealthEvent[];
@@ -98,7 +100,7 @@ export type DueSlot = {
   slot: string;
   refId: string;
   action: "send" | "miss";
-  /** Quantas tomas naquele horário — só para o texto de remédios. */
+  /** Quantas tomas naquele horário (remédios) ou quantas doses restam, com fração (estoque). */
   count?: number;
   /** Nome do profissional ou do exame (consultas) ou posição na cartela (pílula). */
   label?: string;
@@ -206,6 +208,10 @@ export function dueSlotsAt(now: Date, state: UserState): DueSlot[] {
     // notificação só, e a chave de idempotência é o horário.
     for (const { time, pending } of state.meds) {
       if (pending > 0) push(meds, time, "", { count: pending });
+    }
+    // Estoque acabando sai junto com "Remédios" (mesmo liga/desliga), um por remédio.
+    for (const { medicationId, name, time, doses } of state.lowStock) {
+      push(meds, time, `stock:${medicationId}`, { count: doses, label: name });
     }
   }
 

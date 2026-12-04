@@ -25,6 +25,7 @@ export function notificationFor(slot: DueSlot): Notification {
       };
 
     case "meds": {
+      if (slot.refId.startsWith("stock:")) return lowStockNotification(slot);
       const n = slot.count ?? 1;
       return {
         title: "Hora do remédio",
@@ -93,6 +94,20 @@ export function notificationFor(slot: DueSlot): Notification {
         tag: "period_check",
       };
   }
+}
+
+function lowStockNotification(slot: DueSlot): Notification {
+  const doses = slot.count ?? 0;
+  const name = slot.label ?? "seu remédio";
+  const whole = Math.floor(doses);
+  const left = whole === 0 ? "resta menos de 1 dose" : whole === 1 ? "resta 1 dose" : `restam ${whole} doses`;
+  return {
+    title: "Estoque acabando",
+    body: doses <= 0 ? `Acabou o estoque de ${name}.` : `${name}: ${left}. Hora de repor.`,
+    url: "/saude",
+    // Uma tag por remédio: dois acabando no mesmo dia não se sobrescrevem.
+    tag: slot.refId,
+  };
 }
 
 /** Treino em andamento sem série concluída há 2 horas. */

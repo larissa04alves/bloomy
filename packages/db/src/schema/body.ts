@@ -56,6 +56,8 @@ export const medication = sqliteTable(
     doseUnit: text("dose_unit").$type<DoseUnit>().default("comp").notNull(),
     /** Na mesma unidade da dose. */
     stock: real("stock"),
+    /** Quando o aviso de estoque acabando saiu; volta a null quando o estoque é reposto. */
+    lowStockNotifiedAt: integer("low_stock_notified_at", { mode: "timestamp_ms" }),
     times: text("times", { mode: "json" }).$type<string[]>().notNull(),
     active: integer("active", { mode: "boolean" }).default(true).notNull(),
     createdAt: timestampMs("created_at"),
