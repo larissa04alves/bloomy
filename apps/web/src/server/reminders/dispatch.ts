@@ -19,6 +19,7 @@ import { DEFAULT_GOAL_TARGETS } from "@/lib/api-types";
 import { getCycleState, listDays, pillTodayFrom } from "@/server/cycle/service";
 import { deducePeriods } from "@/server/cycle/calc";
 import { addDays, dayFor, daysBetween, previousDay } from "@/server/shared/day";
+import { isLowStock } from "@/lib/dose";
 import { isStale, STALE_AFTER_MS } from "@/lib/workout-stale";
 import { notificationFor, staleWorkoutNotification, type Notification } from "./messages";
 import { listReminders, REMINDER_TYPES } from "./service";
@@ -110,6 +111,14 @@ export async function dispatchReminders(db: Db, now: Date = new Date()): Promise
       const delivered = await sendToDevices(db, userId, notificationFor(slot));
       if (delivered) result.sent += 1;
       else result.failed += 1;
+
+      // Só entregue conta como avisado: falha ou `miss` tentam de novo no dia seguinte.
+      if (delivered && slot.refId.startsWith("stock:")) {
+        await db
+          .update(medication)
+          .set({ lowStockNotifiedAt: now })
+          .where(eq(medication.id, slot.refId.slice("stock:".length)));
+      }
     }
   }
 
@@ -256,9 +265,10 @@ async function loadUserState(db: Db, userId: string, now: Date): Promise<UserSta
 
   const wantsCycle = reminders.some((r) => r.enabled && CYCLE_REMINDER_TYPES.includes(r.type));
 
-  const [water, meds, workoutState, mind, events, cycle, delivered] = await Promise.all([
+  const [water, meds, lowStock, workoutState, mind, events, cycle, delivered] = await Promise.all([
     loadWater(db, userId, day),
     loadMeds(db, userId, day),
+    loadLowStock(db, userId),
     loadWorkout(db, userId, day),
     loadMind(db, userId, day),
     loadEvents(db, userId, now),
@@ -270,7 +280,7 @@ async function loadUserState(db: Db, userId: string, now: Date): Promise<UserSta
     loadDelivered(db, userId, day),
   ]);
 
-  return { reminders, water, meds, workout: workoutState, mind, events, cycle, delivered };
+  return { reminders, water, meds, lowStock, workout: workoutState, mind, events, cycle, delivered };
 }
 
 /** Quem já tinha lembretes antes de um tipo novo existir ganha a linha default aqui,
@@ -384,6 +394,36 @@ async function loadMeds(db: Db, userId: string, day: string) {
   return [...pendingByTime.entries()]
     .map(([time, pending]) => ({ time, pending }))
     .sort((a, b) => a.time.localeCompare(b.time));
+}
+
+/** Remédios ativos com estoque acabando que ainda não receberam o aviso. */
+export async function loadLowStock(db: Db, userId: string): Promise<UserState["lowStock"]> {
+  const rows = await db
+    .select({
+      id: medication.id,
+      name: medication.name,
+      stock: medication.stock,
+      doseAmount: medication.doseAmount,
+      times: medication.times,
+    })
+    .from(medication)
+    .where(
+      and(
+        eq(medication.userId, userId),
+        eq(medication.active, true),
+        isNotNull(medication.stock),
+        isNull(medication.lowStockNotifiedAt),
+      ),
+    );
+
+  return rows
+    .filter((m) => m.times.length > 0 && isLowStock(m.stock, m.doseAmount))
+    .map((m) => ({
+      medicationId: m.id,
+      name: m.name,
+      time: [...m.times].sort()[0],
+      doses: Math.floor((m.stock ?? 0) / m.doseAmount),
+    }));
 }
 
 /** O app não guarda quais dias da semana a pessoa treina (o onboarding grava só o

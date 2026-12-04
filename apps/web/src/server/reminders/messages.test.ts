@@ -44,3 +44,29 @@ describe("lembretes do ciclo", () => {
     });
   });
 });
+
+describe("estoque de remédio", () => {
+  test("diz quantas doses restam e abre a Saúde", () => {
+    expect(
+      notificationFor(slot({ type: "meds", refId: "stock:m1", label: "Vitamina D", count: 4 })),
+    ).toEqual({
+      title: "Estoque acabando",
+      body: "Vitamina D: restam 4 doses. Hora de repor.",
+      url: "/saude",
+      tag: "stock:m1",
+    });
+  });
+
+  test("uma dose no singular; zerado avisa que acabou", () => {
+    expect(notificationFor(slot({ type: "meds", refId: "stock:m1", label: "Vitamina D", count: 1 })).body).toBe(
+      "Vitamina D: resta 1 dose. Hora de repor.",
+    );
+    expect(notificationFor(slot({ type: "meds", refId: "stock:m1", label: "Vitamina D", count: 0 })).body).toBe(
+      "Acabou o estoque de Vitamina D.",
+    );
+  });
+
+  test("hora do remédio continua igual", () => {
+    expect(notificationFor(slot({ type: "meds", count: 2 })).title).toBe("Hora do remédio");
+  });
+});

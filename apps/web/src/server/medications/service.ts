@@ -7,7 +7,9 @@ import {
   type DoseUnit,
   type Medication,
 } from "@bloomy/db/schema/body";
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, sql } from "drizzle-orm";
+
+import { isLowStock } from "@/lib/dose";
 
 /** Mesma precisão que o `round(…, 4)` do estoque, para o delta devolvido bater com o descontado. */
 const round4 = (n: number) => Math.round(n * 1e4) / 1e4;
@@ -86,7 +88,7 @@ export async function updateMedication(
 
     if (!before) return null;
 
-    const [updated] = await tx
+    let [updated] = await tx
       .update(medication)
       .set({
         ...(input.name !== undefined && { name: input.name }),
@@ -98,6 +100,15 @@ export async function updateMedication(
       })
       .where(eq(medication.id, medicationId))
       .returning();
+
+    // Reposto acima do limite: o próximo "acabando" merece aviso de novo.
+    if (updated.lowStockNotifiedAt && !isLowStock(updated.stock, updated.doseAmount)) {
+      [updated] = await tx
+        .update(medication)
+        .set({ lowStockNotifiedAt: null })
+        .where(and(eq(medication.id, medicationId), isNotNull(medication.lowStockNotifiedAt)))
+        .returning();
+    }
 
     // O delta das tomas já feitas está na unidade antiga: devolvê-lo no estoque novo
     // misturaria unidades, então desmarcar essas tomas deixa de devolver.

@@ -4,6 +4,7 @@ import {
   formatDose,
   formatQuantity,
   hasAtMostDecimals,
+  isLowStock,
   parseQuantity,
   sanitizeQuantity,
   stockLabel,
@@ -76,5 +77,18 @@ describe("stockLabel", () => {
   it("zerado avisa; sem estoque cadastrado não mostra nada", () => {
     expect(stockLabel(0, "comp")).toBe("sem estoque");
     expect(stockLabel(null, "comp")).toBeNull();
+  });
+});
+
+describe("isLowStock", () => {
+  it("acaba quando sobram 5 doses ou menos, na unidade da dose", () => {
+    expect(isLowStock(5, 1)).toBe(true);
+    expect(isLowStock(6, 1)).toBe(false);
+    expect(isLowStock(50, 10)).toBe(true);
+    expect(isLowStock(51, 10)).toBe(false);
+    expect(isLowStock(0, 1)).toBe(true);
+  });
+  it("sem estoque cadastrado nunca acaba", () => {
+    expect(isLowStock(null, 1)).toBe(false);
   });
 });

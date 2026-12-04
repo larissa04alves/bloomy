@@ -215,3 +215,19 @@ describe("markIntake / unmarkIntake (db em memória)", () => {
     expect(await unmarkIntake(db, userId, input)).toBe(false);
   });
 });
+
+describe("aviso de estoque acabando", () => {
+  test("repor acima de 5 doses libera um novo aviso; editar sem repor mantém", async () => {
+    const db = await createTestDb();
+    const userId = await createTestUser(db);
+    const med = await createMedication(db, userId, { name: "Vitamina D", stock: 3, times: ["09:00"] });
+    const notifiedAt = new Date();
+    await db.update(medication).set({ lowStockNotifiedAt: notifiedAt }).where(eq(medication.id, med.id));
+
+    const renamed = await updateMedication(db, userId, med.id, { name: "Vitamina D3" });
+    expect(renamed?.lowStockNotifiedAt).toEqual(notifiedAt);
+
+    const refilled = await updateMedication(db, userId, med.id, { stock: 30 });
+    expect(refilled?.lowStockNotifiedAt).toBeNull();
+  });
+});

@@ -48,6 +48,14 @@ export function stockLabel(stock: number | null, unit: DoseUnit): string | null 
   return stock > 0 ? `${formatDose(stock, unit)} em estoque` : "sem estoque";
 }
 
+/** Abaixo disso (em doses, não em unidades) o estoque está acabando: 5 comp. de 1 por dose
+ *  ou 50 ml de 10 por dose. */
+export const LOW_STOCK_DOSES = 5;
+
+export function isLowStock(stock: number | null, doseAmount: number): boolean {
+  return stock !== null && stock <= doseAmount * LOW_STOCK_DOSES;
+}
+
 /** Texto do input ("2,5", "10") → número; vazio ou inválido → null. */
 export function parseQuantity(text: string): number | null {
   const n = Number(text.trim().replace(",", "."));

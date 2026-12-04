@@ -2,13 +2,15 @@ import { afterAll, describe, expect, test } from "bun:test";
 
 import { pushSubscription, reminder } from "@bloomy/db/schema/reminder";
 import { setLog, workoutSession } from "@bloomy/db/schema/workout";
+import { medication } from "@bloomy/db/schema/body";
 import { eq } from "drizzle-orm";
 
 import { activateCycle, saveDay, setPillTaken } from "@/server/cycle/service";
 import { cleanupTestDbs, createTestDb, createTestUser } from "@/server/shared/test-db";
+import { createMedication, deactivateMedication } from "@/server/medications/service";
 import { createWorkout } from "@/server/workout/service";
 import { startSession } from "@/server/workout/session";
-import { claimStaleSessions, loadCycle, loadReminderRows, SEND_OPTIONS } from "./dispatch";
+import { claimStaleSessions, loadCycle, loadLowStock, loadReminderRows, SEND_OPTIONS } from "./dispatch";
 import { TOLERANCE_MINUTES } from "./slots";
 
 afterAll(cleanupTestDbs);
@@ -257,5 +259,28 @@ describe("claimStaleSessions", () => {
     const { db, sessionId } = await openSession(3 * HOUR, null);
     await db.update(workoutSession).set({ completedAt: ago(HOUR) }).where(eq(workoutSession.id, sessionId));
     expect(await claimStaleSessions(db, now)).toEqual([]);
+  });
+});
+
+describe("loadLowStock", () => {
+  test("só remédio ativo, com até 5 doses e ainda não avisado; horário = 1º do dia", async () => {
+    const { db, userId } = await setup();
+    const med = (name: string, stock: number | null, doseAmount = 1) =>
+      createMedication(db, userId, { name, stock, doseAmount, times: ["21:00", "08:00"] });
+
+    const low = await med("Baixo", 5);
+    await med("Cheio", 6);
+    await med("Sem estoque", null);
+    const xarope = await med("Xarope", 40, 10);
+    const avisado = await med("Avisado", 2);
+    await db.update(medication).set({ lowStockNotifiedAt: new Date() }).where(eq(medication.id, avisado.id));
+    const inativo = await med("Inativo", 1);
+    await deactivateMedication(db, userId, inativo.id);
+
+    const rows = await loadLowStock(db, userId);
+    expect(rows.sort((a, b) => a.name.localeCompare(b.name))).toEqual([
+      { medicationId: low.id, name: "Baixo", time: "08:00", doses: 5 },
+      { medicationId: xarope.id, name: "Xarope", time: "08:00", doses: 4 },
+    ]);
   });
 });
