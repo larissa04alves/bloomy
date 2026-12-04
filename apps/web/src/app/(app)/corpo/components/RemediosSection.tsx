@@ -6,7 +6,7 @@ import { CheckCircleIcon, CircleIcon, FlowerLotusIcon, PillIcon } from "@phospho
 
 import { IconChip } from "@/components/icon-chip";
 import type { IntakeSlot, PillToday } from "@/lib/api-types";
-import { formatDose } from "@/lib/dose";
+import { formatDose, stockLabel } from "@/lib/dose";
 import type { Tone } from "@/lib/tone";
 
 export function RemediosSection({
@@ -38,7 +38,9 @@ export function RemediosSection({
               tone="coral"
               icon={<PillIcon size={22} weight="fill" />}
               title={s.name}
-              subtitle={`${s.time} · ${formatDose(s.doseAmount, s.doseUnit)}`}
+              subtitle={[s.time, formatDose(s.doseAmount, s.doseUnit), stockLabel(s.stock, s.doseUnit)]
+                .filter(Boolean)
+                .join(" · ")}
               taken={s.taken}
               onClick={() => onToggle(s)}
             />

@@ -17,13 +17,14 @@ export type IntakeSlot = {
   name: string;
   doseAmount: number;
   doseUnit: DoseUnit;
+  stock: number | null;
   time: string;
   taken: boolean;
 };
 
 /** Tomas do dia derivam do cadastro; só a confirmação é fato (CONTEXT.md). */
 export function deriveIntakes(
-  meds: Pick<Medication, "id" | "name" | "doseAmount" | "doseUnit" | "times">[],
+  meds: Pick<Medication, "id" | "name" | "doseAmount" | "doseUnit" | "stock" | "times">[],
   taken: { medicationId: string; time: string }[],
 ): IntakeSlot[] {
   const takenSet = new Set(taken.map((t) => `${t.medicationId}|${t.time}`));
@@ -35,6 +36,7 @@ export function deriveIntakes(
         name: med.name,
         doseAmount: med.doseAmount,
         doseUnit: med.doseUnit,
+        stock: med.stock,
         time,
         taken: takenSet.has(`${med.id}|${time}`),
       })),

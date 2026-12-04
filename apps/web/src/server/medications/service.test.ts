@@ -17,8 +17,8 @@ afterAll(cleanupTestDbs);
 
 describe("deriveIntakes (pura)", () => {
   const meds = [
-    { id: "m1", name: "Vitamina D", doseAmount: 1, doseUnit: "capsula" as const, times: ["09:00"] },
-    { id: "m2", name: "Magnésio", doseAmount: 1, doseUnit: "comp" as const, times: ["09:00", "21:00"] },
+    { id: "m1", name: "Vitamina D", doseAmount: 1, doseUnit: "capsula" as const, stock: 30, times: ["09:00"] },
+    { id: "m2", name: "Magnésio", doseAmount: 1, doseUnit: "comp" as const, stock: null, times: ["09:00", "21:00"] },
   ];
 
   test("expande cadastro × horários, ordenado por hora", () => {
@@ -29,6 +29,12 @@ describe("deriveIntakes (pura)", () => {
       "21:00 Magnésio",
     ]);
     expect(slots.every((s) => !s.taken)).toBe(true);
+  });
+
+  test("cada slot leva o estoque atual do remédio", () => {
+    const slots = deriveIntakes(meds, []);
+    expect(slots.find((s) => s.medicationId === "m1")?.stock).toBe(30);
+    expect(slots.find((s) => s.medicationId === "m2")?.stock).toBeNull();
   });
 
   test("marca taken só no slot confirmado", () => {

@@ -6,6 +6,7 @@ import {
   hasAtMostDecimals,
   parseQuantity,
   sanitizeQuantity,
+  stockLabel,
 } from "./dose";
 
 describe("formatDose", () => {
@@ -63,5 +64,17 @@ describe("hasAtMostDecimals", () => {
     expect(hasAtMostDecimals(30)).toBe(true);
     expect(hasAtMostDecimals(0.00006)).toBe(false);
     expect(hasAtMostDecimals(0.1255)).toBe(false);
+  });
+});
+
+describe("stockLabel", () => {
+  it("mostra o que resta na unidade da dose", () => {
+    expect(stockLabel(28, "comp")).toBe("28 comp. em estoque");
+    expect(stockLabel(1, "capsula")).toBe("1 cápsula em estoque");
+    expect(stockLabel(9.5, "ml")).toBe("9,5 ml em estoque");
+  });
+  it("zerado avisa; sem estoque cadastrado não mostra nada", () => {
+    expect(stockLabel(0, "comp")).toBe("sem estoque");
+    expect(stockLabel(null, "comp")).toBeNull();
   });
 });

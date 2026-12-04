@@ -42,6 +42,12 @@ export function formatDose(amount: number, unit: DoseUnit): string {
   return `${formatQuantity(amount)} ${unitLabel(amount, unit)}`;
 }
 
+/** "28 comp. em estoque", "sem estoque"; remédio sem estoque cadastrado → null. */
+export function stockLabel(stock: number | null, unit: DoseUnit): string | null {
+  if (stock === null) return null;
+  return stock > 0 ? `${formatDose(stock, unit)} em estoque` : "sem estoque";
+}
+
 /** Texto do input ("2,5", "10") → número; vazio ou inválido → null. */
 export function parseQuantity(text: string): number | null {
   const n = Number(text.trim().replace(",", "."));
