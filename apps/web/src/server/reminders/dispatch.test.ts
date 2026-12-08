@@ -11,6 +11,7 @@ import { createMedication, deactivateMedication } from "@/server/medications/ser
 import { createWorkout } from "@/server/workout/service";
 import { startSession } from "@/server/workout/session";
 import {
+  channelFor,
   claimStaleSessions,
   loadCycle,
   loadLowStock,
@@ -29,6 +30,21 @@ describe("opções de envio", () => {
 
   test("TTL igual à tolerância: lembrete atrasado além dela é descartado no push service", () => {
     expect(SEND_OPTIONS.TTL).toBe(TOLERANCE_MINUTES * 60);
+  });
+});
+
+describe("channelFor", () => {
+  test("fcm com Firebase pronto vai por fcm", () => {
+    expect(channelFor({ kind: "fcm" }, { vapid: false, fcm: true })).toBe("fcm");
+  });
+  test("fcm sem Firebase é pulado", () => {
+    expect(channelFor({ kind: "fcm" }, { vapid: true, fcm: false })).toBeNull();
+  });
+  test("webpush sem VAPID é pulado", () => {
+    expect(channelFor({ kind: "webpush" }, { vapid: false, fcm: true })).toBeNull();
+  });
+  test("webpush com VAPID vai por webpush", () => {
+    expect(channelFor({ kind: "webpush" }, { vapid: true, fcm: false })).toBe("webpush");
   });
 });
 

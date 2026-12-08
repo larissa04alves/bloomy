@@ -8,7 +8,7 @@ import { updateProfile } from "@/server/profile/service";
 import { activateCycle } from "@/server/cycle/service";
 import { listReminders, REMINDER_TYPES, updateReminder } from "@/server/reminders/service";
 import { cleanupTestDbs, createTestDb, createTestUser } from "@/server/shared/test-db";
-import { listSubscriptions, saveSubscription } from "./service";
+import { listSubscriptions, saveFcmToken, saveSubscription } from "./service";
 
 let db: Db;
 let userId: string;
@@ -98,5 +98,45 @@ describe("saveSubscription", () => {
 
     await saveSubscription(db, userId, DEVICE);
     expect(await listSubscriptions(db, anterior)).toHaveLength(0);
+  });
+});
+
+describe("saveFcmToken", () => {
+  test("grava o token como destino fcm", async () => {
+    await saveFcmToken(db, userId, "tok-1");
+
+    const [row] = await listSubscriptions(db, userId);
+    expect(row.kind).toBe("fcm");
+    expect(row.endpoint).toBe("tok-1");
+    expect(row.p256dh).toBeNull();
+  });
+
+  test("token que era de outra conta passa para a conta atual", async () => {
+    const other = await createTestUser(db, "user-other");
+    await saveFcmToken(db, other, "tok-1");
+    await saveFcmToken(db, userId, "tok-1");
+
+    expect(await listSubscriptions(db, other)).toHaveLength(0);
+    const rows = await listSubscriptions(db, userId);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].userId).toBe(userId);
+  });
+
+  test("sem lembrete ligado e sem aviso de descanso, não grava e apaga o token", async () => {
+    const other = await createTestUser(db, "user-other");
+    await saveFcmToken(db, other, "tok-1");
+    await turnOffReminders(userId);
+    await updateProfile(db, userId, { restAlert: false });
+
+    expect(await saveFcmToken(db, userId, "tok-1")).toBeNull();
+    expect(await listSubscriptions(db, userId)).toHaveLength(0);
+    expect(await listSubscriptions(db, other)).toHaveLength(0);
+  });
+});
+
+describe("saveSubscription kind", () => {
+  test("inscrição web continua com kind webpush", async () => {
+    const row = await saveSubscription(db, userId, DEVICE);
+    expect(row?.kind).toBe("webpush");
   });
 });

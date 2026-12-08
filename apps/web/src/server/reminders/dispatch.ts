@@ -7,6 +7,7 @@ import { appointment, exam } from "@bloomy/db/schema/health";
 import { moodCheckin } from "@bloomy/db/schema/mind";
 import {
   pushSubscription,
+  type PushSubscription,
   reminder,
   reminderDelivery,
 } from "@bloomy/db/schema/reminder";
@@ -23,6 +24,7 @@ import { dosesLeft, isLowStock, LOW_STOCK_DOSES } from "@/lib/dose";
 import { isStale, STALE_AFTER_MS } from "@/lib/workout-stale";
 import { notificationFor, staleWorkoutNotification, type Notification } from "./messages";
 import { listReminders, REMINDER_TYPES } from "./service";
+import { fcmReady, sendFcm } from "@/server/push/fcm";
 import { dropDeadSubscription } from "@/server/push/service";
 import {
   CYCLE_REMINDER_TYPES,
@@ -72,21 +74,33 @@ function vapidReady(): boolean {
   return Boolean(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY && env.VAPID_SUBJECT);
 }
 
+/** Por onde enviar a este destino, ou `null` quando o canal dele não está configurado. */
+export function channelFor(
+  device: Pick<PushSubscription, "kind">,
+  ready: { vapid: boolean; fcm: boolean },
+): "webpush" | "fcm" | null {
+  if (device.kind === "fcm") return ready.fcm ? "fcm" : null;
+  return ready.vapid ? "webpush" : null;
+}
+
 /** Varre todos os usuários notificáveis e entrega o que estiver devido em `now`.
  *  `now` entra por parâmetro (e não por `new Date()` interno) para o dispatch ser
  *  exercitável em teste e para a varredura inteira usar um único instante. */
 export async function dispatchReminders(db: Db, now: Date = new Date()): Promise<DispatchResult> {
   const result: DispatchResult = { scanned: 0, sent: 0, missed: 0, failed: 0, cleaned: 0, stale: 0 };
 
-  if (!vapidReady()) {
-    console.warn("[reminders] VAPID não configurado — varredura ignorada");
+  const ready = { vapid: vapidReady(), fcm: fcmReady() };
+  if (!ready.vapid && !ready.fcm) {
+    console.warn("[reminders] VAPID e Firebase não configurados — varredura ignorada");
     return result;
   }
-  webpush.setVapidDetails(
-    env.VAPID_SUBJECT!,
-    env.VAPID_PUBLIC_KEY!,
-    env.VAPID_PRIVATE_KEY!,
-  );
+  if (ready.vapid) {
+    webpush.setVapidDetails(
+      env.VAPID_SUBJECT!,
+      env.VAPID_PUBLIC_KEY!,
+      env.VAPID_PRIVATE_KEY!,
+    );
+  }
 
   // Só quem tem aparelho registrado: sem subscription não há para onde enviar, e
   // montar o estado de quem nunca deu permissão seria trabalho jogado fora.
@@ -108,7 +122,7 @@ export async function dispatchReminders(db: Db, now: Date = new Date()): Promise
         continue;
       }
 
-      const delivered = await sendToDevices(db, userId, notificationFor(slot));
+      const delivered = await sendToDevices(db, userId, notificationFor(slot), ready);
       if (delivered) result.sent += 1;
       else result.failed += 1;
 
@@ -121,7 +135,7 @@ export async function dispatchReminders(db: Db, now: Date = new Date()): Promise
 
   // Sempre ligado, fora dos lembretes configuráveis: não depende de `reminder`.
   for (const { userId, workoutName } of await claimStaleSessions(db, now)) {
-    if (await sendToDevices(db, userId, staleWorkoutNotification(workoutName))) result.stale += 1;
+    if (await sendToDevices(db, userId, staleWorkoutNotification(workoutName), ready)) result.stale += 1;
   }
 
   result.cleaned = await purgeOldDeliveries(db, now);
@@ -151,7 +165,12 @@ async function claimSlot(db: Db, userId: string, slot: DueSlot): Promise<boolean
 /** Envia para todos os aparelhos do usuário. Uma subscription morta (404/410) é
  *  apagada na hora — é o único sinal que o protocolo dá de app desinstalado ou
  *  permissão revogada. */
-async function sendToDevices(db: Db, userId: string, notification: Notification): Promise<boolean> {
+async function sendToDevices(
+  db: Db,
+  userId: string,
+  notification: Notification,
+  ready: { vapid: boolean; fcm: boolean },
+): Promise<boolean> {
   const devices = await db
     .select()
     .from(pushSubscription)
@@ -161,11 +180,21 @@ async function sendToDevices(db: Db, userId: string, notification: Notification)
   let anyDelivered = false;
 
   for (const device of devices) {
+    const channel = channelFor(device, ready);
+    if (!channel) continue;
+
+    if (channel === "fcm") {
+      const outcome = await sendFcm(device.endpoint, notification, SEND_OPTIONS.TTL);
+      if (outcome === "sent") anyDelivered = true;
+      else if (outcome === "gone") await dropDeadSubscription(db, device.endpoint);
+      continue;
+    }
+
     try {
       await webpush.sendNotification(
         {
           endpoint: device.endpoint,
-          keys: { p256dh: device.p256dh, auth: device.auth },
+          keys: { p256dh: device.p256dh!, auth: device.auth! },
         },
         payload,
         SEND_OPTIONS,
