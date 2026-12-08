@@ -9,7 +9,7 @@ import {
   effectiveAutoRest,
   readLegacyAutoRest,
 } from "@/lib/legacy-auto-rest";
-import { cancelRestAlarm, scheduleRestAlarm } from "@/lib/rest-alarm";
+import { cancelRestAlarm, restEndedInApp, scheduleRestAlarm } from "@/lib/rest-alarm";
 import { playRestEndTone, primeRestTone, vibrateRestEnd } from "@/lib/rest-alert";
 import { toastError } from "@/lib/toast";
 import { useLegacyAutoRestMigration } from "@/lib/use-legacy-auto-rest";
@@ -108,6 +108,7 @@ export function useDescanso(sessionId: string | null) {
       if (restAlert && !isLateFinish(rest.endsAt, t)) {
         playRestEndTone();
         vibrateRestEnd();
+        restEndedInApp();
       }
       setRest(null);
       persist(null);
@@ -122,7 +123,8 @@ export function useDescanso(sessionId: string | null) {
   }, [rest, persist, restAlert]);
 
   // Pular ou concluir a sessão: o push agendado não deve chegar. (O fim natural, no
-  // `tick`, não cancela: o push do mesmo instante é barrado pelo service worker.)
+  // `tick`, só cancela a notificação local do app com a tela visível, onde a tela já
+  // apitou; no navegador, o push do mesmo instante é barrado pelo service worker.)
   const stop = useCallback(() => {
     setRest(null);
     persist(null);
