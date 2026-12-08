@@ -55,5 +55,19 @@ export function useHome() {
     [data, setData, reload],
   );
 
-  return { today: data, moodIndex, loading, error, reload, setMood };
+  /** Relato do Mini-diário — mesmo POST da Mente, com o humor de hoje. */
+  const saveNote = useCallback(
+    async (note: string): Promise<boolean> => {
+      try {
+        await api.post("/api/checkins/notes", { note, mood: data?.checkin.mood ?? null });
+        return true;
+      } catch (e) {
+        toastError(e, "Não foi possível salvar o registro");
+        return false;
+      }
+    },
+    [data],
+  );
+
+  return { today: data, moodIndex, loading, error, reload, setMood, saveNote };
 }

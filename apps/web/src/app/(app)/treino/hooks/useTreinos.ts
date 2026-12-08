@@ -21,12 +21,14 @@ export type WorkoutInput = {
   }[];
 };
 
-export function useTreinos() {
+export function useTreinos(enabled = true) {
   const list = useResource<{ workouts: WorkoutWithExercises[] }>(
     useCallback(() => api.get<{ workouts: WorkoutWithExercises[] }>("/api/workouts"), []),
+    enabled,
   );
   const sum = useResource<WorkoutSummary>(
     useCallback(() => api.get<WorkoutSummary>("/api/workouts/summary"), []),
+    enabled,
   );
 
   const workouts = list.data?.workouts ?? [];
