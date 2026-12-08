@@ -260,6 +260,52 @@ export async function getActiveSession(
   return buildSessionDetail(db, active, userId);
 }
 
+/** Últimas sessões concluídas (mais recente primeiro), com o nº de séries feitas. */
+export async function listRecentSessions(
+  db: Db,
+  userId: string,
+  limit: number,
+): Promise<
+  { id: string; workoutName: string; startedAt: Date; completedAt: Date; setsDone: number }[]
+> {
+  const rows = await db
+    .select({
+      id: workoutSession.id,
+      workoutName: workout.name,
+      startedAt: workoutSession.startedAt,
+      completedAt: workoutSession.completedAt,
+    })
+    .from(workoutSession)
+    .innerJoin(workout, eq(workout.id, workoutSession.workoutId))
+    .where(and(eq(workoutSession.userId, userId), isNotNull(workoutSession.completedAt)))
+    .orderBy(desc(workoutSession.completedAt))
+    .limit(limit);
+  if (rows.length === 0) return [];
+
+  const done = await db
+    .select({ sessionId: setLog.sessionId, n: count() })
+    .from(setLog)
+    .where(
+      and(
+        inArray(
+          setLog.sessionId,
+          rows.map((r) => r.id),
+        ),
+        eq(setLog.done, true),
+      ),
+    )
+    .groupBy(setLog.sessionId);
+  const doneBySession = new Map(done.map((d) => [d.sessionId, d.n]));
+
+  return rows.map((r) => ({
+    id: r.id,
+    workoutName: r.workoutName,
+    startedAt: r.startedAt,
+    completedAt: r.completedAt!,
+    setsDone: doneBySession.get(r.id) ?? 0,
+  }));
+}
+
 /** Sessão concluída *em* `day` — quem manda é o dia da conclusão, não o do início.
  *  `workoutSession.day` é gravado quando a sessão começa: um treino que atravessa a
  *  meia-noite ficaria marcado na véspera e sumiria da Hoje do dia seguinte. Por isso

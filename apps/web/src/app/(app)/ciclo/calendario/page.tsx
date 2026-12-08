@@ -11,10 +11,11 @@ import { RegistroSheet } from "../components/RegistroSheet";
 import { ListaCiclos } from "./components/ListaCiclos";
 import { MesGrid } from "./components/MesGrid";
 import { ResumoMedias } from "./components/ResumoMedias";
+import { useCiclo } from "../hooks/useCiclo";
 import { useCalendario } from "./hooks/useCalendario";
 
 export default function CalendarioPage() {
-  const c = useCalendario();
+  const c = useCalendario(useCiclo());
 
   if (!c.ready || !c.cycle) {
     if (c.error) return <CicloError onRetry={c.reload} />;

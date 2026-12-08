@@ -1,4 +1,6 @@
-import type { AppointmentInput, ExamStatus } from "@/lib/api-types";
+import type { AppointmentInput, ExamStatus, Medication } from "@/lib/api-types";
+import { dosesLeft } from "@/lib/dose";
+import { addDays } from "@/server/shared/day";
 
 const MONTHS_PT = [
   "jan",
@@ -193,4 +195,50 @@ export function buildAppointmentInput(
     location: d.location.trim(),
     remindDayBefore: d.remindDayBefore,
   };
+}
+
+/** Dias de folga entre "compre até" e o fim do estoque. */
+const BUY_MARGIN_DAYS = 3;
+/** A barra do estoque mostra os dias restantes sobre este total. */
+const STOCK_BAR_DAYS = 30;
+
+export type StockForecast =
+  | { kind: "none" }
+  | { kind: "empty" }
+  | { kind: "ok"; daysLeft: number; perDay: number; buyBy: string; ratio: number };
+
+/** Quando o estoque acaba, a partir das doses por dia (um horário = uma dose). */
+export function stockForecast(med: Medication, today: string): StockForecast {
+  if (med.stock === null || med.times.length === 0) return { kind: "none" };
+  if (med.stock <= 0) return { kind: "empty" };
+  const perDay = med.times.length;
+  const daysLeft = Math.floor(dosesLeft(med.stock, med.doseAmount) / perDay);
+  return {
+    kind: "ok",
+    daysLeft,
+    perDay,
+    buyBy: addDays(today, Math.max(0, daysLeft - BUY_MARGIN_DAYS)),
+    ratio: Math.min(1, daysLeft / STOCK_BAR_DAYS),
+  };
+}
+
+const stockOrder = (f: StockForecast) =>
+  f.kind === "empty" ? -1 : f.kind === "ok" ? f.daysLeft : Number.MAX_SAFE_INTEGER;
+
+/** Remédios com a previsão, os que acabam antes primeiro (sem estoque cadastrado por último). */
+export function stockRows(medications: Medication[], today: string) {
+  return medications
+    .map((med) => ({ med, forecast: stockForecast(med, today) }))
+    .sort((a, b) => stockOrder(a.forecast) - stockOrder(b.forecast));
+}
+
+/** "2026-12-18" → "18/dez" */
+export function buyByLabel(day: string): string {
+  return `${Number(day.slice(8, 10))}/${MONTHS_PT[Number(day.slice(5, 7)) - 1]}`;
+}
+
+/** "acaba hoje" | "acaba em ~1 dia" | "acaba em ~N dias" */
+export function daysLeftLabel(daysLeft: number): string {
+  if (daysLeft <= 0) return "acaba hoje";
+  return `acaba em ~${daysLeft} ${daysLeft === 1 ? "dia" : "dias"}`;
 }

@@ -17,7 +17,7 @@ import { MEAL_LABELS, type Meal, type MealType } from "@/lib/api-types";
 import { formatMealItems } from "../hooks/format";
 
 /** Um ícone por refeição (visual do mock). */
-const MEAL_ICONS: Record<MealType, Icon> = {
+export const MEAL_ICONS: Record<MealType, Icon> = {
   breakfast: CoffeeIcon,
   lunch: BowlFoodIcon,
   dinner: MoonStarsIcon,

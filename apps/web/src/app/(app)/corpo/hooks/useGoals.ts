@@ -12,12 +12,14 @@ import {
 } from "@/lib/api-types";
 import { useResource } from "@/lib/use-resource";
 
-export function useGoals() {
+export function useGoals(enabled = true) {
   const { data } = useResource<{ goals: Goal[] }>(
     useCallback(() => api.get<{ goals: Goal[] }>("/api/goals"), []),
+    enabled,
   );
   const { data: profile } = useResource<{ profile: Profile }>(
     useCallback(() => api.get<{ profile: Profile }>("/api/profile"), []),
+    enabled,
   );
 
   const target = (domain: GoalDomain, fallback: number) =>

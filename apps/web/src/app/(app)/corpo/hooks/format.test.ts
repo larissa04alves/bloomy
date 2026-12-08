@@ -1,6 +1,13 @@
 import { describe, expect, it } from "bun:test";
 
-import { formatMealItems, toMealItems, waterLevel, waterShortcuts } from "./format";
+import {
+  formatMealItems,
+  toMealItems,
+  waterLevel,
+  waterBarLabel,
+  waterShortcuts,
+  waterWeekLabel,
+} from "./format";
 
 describe("waterLevel", () => {
   it("é a fração da meta já bebida", () => {
@@ -57,5 +64,39 @@ describe("toMealItems", () => {
       { name: "Feijão", grams: null },
       { name: "Ovo", grams: null },
     ]);
+  });
+});
+
+describe("waterWeekLabel", () => {
+  const days = [
+    { day: "2026-08-10", totalMl: 2000 },
+    { day: "2026-08-11", totalMl: 1750 },
+    { day: "2026-08-12", totalMl: 2250 },
+    { day: "2026-08-13", totalMl: 0 },
+    { day: "2026-08-14", totalMl: 0 },
+    { day: "2026-08-15", totalMl: 0 },
+    { day: "2026-08-16", totalMl: 0 },
+  ];
+
+  it("no meio da semana conta só os dias até hoje, com a média arredondada sobre eles", () => {
+    // 3 dias: 2 batem a meta de 2000; média 6000/3 = 2000
+    expect(waterWeekLabel(days, 2000, "2026-08-12")).toBe("Meta batida em 2 de 3 dias · média 2000 ml");
+    // 2 dias: 3750/2 = 1875
+    expect(waterWeekLabel(days, 2000, "2026-08-11")).toBe("Meta batida em 1 de 2 dias · média 1875 ml");
+  });
+  it("arredonda a média", () => {
+    const d = [
+      { day: "2026-08-10", totalMl: 1000 },
+      { day: "2026-08-11", totalMl: 1000 },
+      { day: "2026-08-12", totalMl: 1001 },
+    ];
+    expect(waterWeekLabel(d, 2000, "2026-08-12")).toBe("Meta batida em 0 de 3 dias · média 1000 ml");
+  });
+});
+
+describe("waterBarLabel", () => {
+  it("diz o dia da semana e os ml", () => {
+    expect(waterBarLabel("2026-08-10", 1250)).toBe("Segunda-feira, 1250 ml");
+    expect(waterBarLabel("2026-08-16", 0)).toBe("Domingo, 0 ml");
   });
 });

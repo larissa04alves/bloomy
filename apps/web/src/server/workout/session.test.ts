@@ -11,6 +11,7 @@ import {
   completedSessionOn,
   completeSession,
   getActiveSession,
+  listRecentSessions,
   removeSessionExercise,
   removeSessionSet,
   reorderSessionExercises,
@@ -988,5 +989,58 @@ describe("completedSessionOn", () => {
       workoutId: w2.id,
       name: "Peito",
     });
+  });
+});
+
+describe("listRecentSessions", () => {
+  async function setup() {
+    const db = await createTestDb();
+    const userId = await createTestUser(db);
+    const a = await createWorkout(db, userId, {
+      name: "A",
+      focuses: ["chest"],
+      exercises: [{ name: "Supino", targetSets: 3, targetReps: 8, restSeconds: 60, position: 0 }],
+    });
+    return { db, userId, a };
+  }
+
+  test("ignora sessão aberta, ordena por conclusão e conta só séries feitas", async () => {
+    const { db, userId, a } = await setup();
+
+    const s1 = await startSession(db, userId, a.id);
+    if (s1 === "already_active" || s1 === "not_found") throw new Error("unreachable");
+    await updateSet(db, userId, s1.session.id, s1.exercises[0].sets[0].id, { reps: 8, load: 10, done: true });
+    await updateSet(db, userId, s1.session.id, s1.exercises[0].sets[1].id, { reps: 8, load: 10, done: true });
+    await completeSession(db, userId, s1.session.id);
+    await db
+      .update(workoutSession)
+      .set({ completedAt: new Date("2026-01-01T12:00:00Z") })
+      .where(eq(workoutSession.id, s1.session.id));
+
+    const s2 = await startSession(db, userId, a.id);
+    if (s2 === "already_active" || s2 === "not_found") throw new Error("unreachable");
+    await updateSet(db, userId, s2.session.id, s2.exercises[0].sets[0].id, { reps: 8, load: 10, done: true });
+    await completeSession(db, userId, s2.session.id);
+
+    const s3 = await startSession(db, userId, a.id); // aberta
+    if (s3 === "already_active" || s3 === "not_found") throw new Error("unreachable");
+
+    const list = await listRecentSessions(db, userId, 10);
+    expect(list.map((r) => r.id)).toEqual([s2.session.id, s1.session.id]);
+    expect(list.map((r) => r.setsDone)).toEqual([1, 2]);
+    expect(list[0].workoutName).toBe("A");
+    expect(list[0].completedAt).toBeInstanceOf(Date);
+  });
+
+  test("respeita o limite e não mistura usuários", async () => {
+    const { db, userId, a } = await setup();
+    for (let i = 0; i < 2; i++) {
+      const s = await startSession(db, userId, a.id);
+      if (s === "already_active" || s === "not_found") throw new Error("unreachable");
+      await completeSession(db, userId, s.session.id);
+    }
+    const other = await createTestUser(db, "outra");
+    expect(await listRecentSessions(db, userId, 1)).toHaveLength(1);
+    expect(await listRecentSessions(db, other, 10)).toEqual([]);
   });
 });

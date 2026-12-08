@@ -19,24 +19,27 @@ function recomputePending(meals: { type: MealType }[]): MealType[] {
   return MAIN_MEAL_TYPES.filter((t) => !has.has(t));
 }
 
-export function useRefeicoes() {
+export function useRefeicoes(enabled = true) {
   const { data, loading, reload, setData } = useResource<MealsDay>(
     useCallback(() => api.get<MealsDay>("/api/meals"), []),
+    enabled,
   );
 
   const meals = data?.meals ?? [];
   const pendingTypes = data?.pendingTypes ?? [];
 
   const commit = useCallback(
-    async (nextMeals: Meal[], call: () => Promise<unknown>, errMsg: string) => {
+    async (nextMeals: Meal[], call: () => Promise<unknown>, errMsg: string): Promise<boolean> => {
       const prev = data;
       setData({ meals: nextMeals, pendingTypes: recomputePending(nextMeals) });
       try {
         await call();
         reload();
+        return true;
       } catch (e) {
         if (prev) setData(prev);
         toastError(e, errMsg);
+        return false;
       }
     },
     [data, setData, reload],

@@ -30,7 +30,7 @@ export function BottomSheet({
         <Drawer.Overlay className="fixed inset-0 z-40 bg-[#2b2640]/42" />
         <Drawer.Content
           aria-describedby={undefined}
-          className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[92dvh] max-w-105 flex-col rounded-t-sheet bg-white shadow-sheet outline-none"
+          className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-sheet max-w-105 flex-col rounded-t-sheet bg-white shadow-sheet outline-none"
         >
           <div className="mx-auto mt-2 mb-1 h-1.25 w-10 shrink-0 rounded-full bg-control-off" />
           <div className="flex shrink-0 items-center gap-3 px-5.5 pt-2">
@@ -39,7 +39,7 @@ export function BottomSheet({
               {title}
             </Drawer.Title>
           </div>
-          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5.5 pt-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5.5 pt-4 pb-2 scrollbar-none [&::-webkit-scrollbar]:hidden">
             {children}
           </div>
           {footer ? (

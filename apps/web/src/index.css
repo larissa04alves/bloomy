@@ -1,1 +1,21 @@
 @import "@bloomy/ui/globals.css";
+
+@custom-variant tablet (@media (min-width: 48rem) and (min-height: 40rem));
+
+/* zoom (e não font-size) porque ícones, SVGs e colunas usam px; media queries seguem medindo a tela real.
+   O zoom também multiplica dvh: alturas de viewport usam as utilities abaixo, que dividem por --zoom. */
+html {
+  --zoom: 1;
+  @variant tablet {
+    --zoom: 1.125;
+    zoom: var(--zoom);
+  }
+}
+
+@utility min-h-app {
+  min-height: calc(100dvh / var(--zoom));
+}
+
+@utility max-h-sheet {
+  max-height: calc(92dvh / var(--zoom));
+}

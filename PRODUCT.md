@@ -12,7 +12,7 @@ Público geral (produto aberto) que quer acompanhar o próprio dia a dia — ág
 
 Bloomy é uma PWA mobile-first de acompanhamento diário de bem-estar: hidratação, alimentação, remédios, treino, humor/mini-diário e agenda de saúde (consultas, exames, remédios cadastrados). O princípio estrutural do produto: **separar o que se faz todo dia** (registrar, marcar, checar — abas Hoje, Corpo, Treino, Mente) **do que se gerencia de vez em quando** (cadastrar, agendar — aba Saúde e modais). Sucesso = o registro diário ser tão leve que vira hábito.
 
-No desktop, o app permanece uma coluna mobile (~420px) centrada sobre o fundo lilás claro — não há layout desktop alternativo. Tema light apenas, por ora; dark mode é extensão futura da paleta, não requisito.
+No celular e em tela estreita, o app é uma coluna mobile (~420px) centrada sobre o fundo lilás claro. Em tablet (largura ≥ 768px e altura ≥ 640px) as abas Hoje, Corpo, Treino, Mente, Ciclo e Saúde, e as telas Perfil, Metas e Notificações, ganham um layout de 2 colunas no retrato e 3 na paisagem (largura ≥ 1024px); o login ocupa a tela toda com o conteúdo centralizado; a altura mínima impede que um celular deitado vire tablet. Demais telas seguem na coluna. Tema light apenas, por ora; dark mode é extensão futura da paleta, não requisito.
 
 O nome do produto e wordmark é **Bloomy**. O protótipo em `docs/` usa "Diário" como placeholder de wordmark — o app já usa "Bloomy" em todas as telas.
 

@@ -9,6 +9,8 @@ import {
   greetingLabel,
   monthShort,
   progressLabel,
+  weekDayAriaLabel,
+  weekProgressLabel,
   workoutLabel,
 } from "./format";
 
@@ -211,5 +213,36 @@ describe("dateLabel (America/Sao_Paulo, UTC-3)", () => {
     // America/Sao_Paulo é 2025-12-31 21:00 — uma implementação quebrada
     // renderizaria "31 de dezembro". `parseDay` deve devolver "1 de janeiro".
     expect(pinnedDateLabel("2026-01-01")).toBe("Quinta, 1 de janeiro");
+  });
+});
+
+describe("weekProgressLabel", () => {
+  const day = (done: number, total: number) => ({ day: "2026-08-10", done, total, future: false });
+
+  it("sem nenhum dia acima da metade", () => {
+    expect(weekProgressLabel([day(1, 4), day(2, 4)])).toBe("0 dias com mais da metade das metas");
+  });
+
+  it("singular com 1 dia", () => {
+    expect(weekProgressLabel([day(3, 4), day(2, 4)])).toBe("1 dia com mais da metade das metas");
+  });
+
+  it("5 dias acima da metade; exatamente metade não conta", () => {
+    const days = [day(4, 4), day(3, 4), day(4, 5), day(7, 10), day(5, 6), day(2, 4)];
+    expect(weekProgressLabel(days)).toBe("5 dias com mais da metade das metas");
+  });
+
+  it("dia com total 0 fica fora da conta", () => {
+    expect(weekProgressLabel([day(0, 0), day(3, 4)])).toBe("1 dia com mais da metade das metas");
+  });
+});
+
+describe("weekDayAriaLabel", () => {
+  it("nomeia o dia com as metas", () => {
+    expect(weekDayAriaLabel({ day: "2026-08-10", done: 3, total: 8, future: false }, 0)).toBe("Segunda, 3 de 8 metas");
+  });
+
+  it("dia futuro não leva contagem", () => {
+    expect(weekDayAriaLabel({ day: "2026-08-13", done: 0, total: 8, future: true }, 3)).toBe("Quinta, ainda não chegou");
   });
 });

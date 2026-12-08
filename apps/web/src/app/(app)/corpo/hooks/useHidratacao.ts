@@ -7,9 +7,10 @@ import type { WaterDay } from "@/lib/api-types";
 import { toastError } from "@/lib/toast";
 import { useResource } from "@/lib/use-resource";
 
-export function useHidratacao(portionMl: number) {
+export function useHidratacao(portionMl: number, enabled = true) {
   const { data, loading, reload, setData } = useResource<WaterDay>(
     useCallback(() => api.get<WaterDay>("/api/water"), []),
+    enabled,
   );
 
   // Add e remoção em voo se excluem: o servidor apaga "o último", então um POST e um
@@ -20,7 +21,7 @@ export function useHidratacao(portionMl: number) {
   const totalMl = data?.totalMl ?? 0;
 
   const addWater = useCallback(
-    async (ml: number) => {
+    async (ml: number): Promise<boolean> => {
       const prev = data;
       // Otimista: soma o total na hora (as gotas reagem ao totalMl)
       setData({ logs: data?.logs ?? [], totalMl: totalMl + ml });
@@ -28,9 +29,11 @@ export function useHidratacao(portionMl: number) {
       try {
         await api.post("/api/water", { ml });
         reload();
+        return true;
       } catch (e) {
         if (prev) setData(prev);
         toastError(e, "Não foi possível registrar a água");
+        return false;
       } finally {
         setPendingAdds((n) => n - 1);
       }
@@ -38,7 +41,7 @@ export function useHidratacao(portionMl: number) {
     [data, totalMl, setData, reload],
   );
 
-  const removeLast = useCallback(async () => {
+  const removeLast = useCallback(async (): Promise<boolean> => {
     const prev = data;
     // Otimista só quando o último registro é conhecido; logo após um add otimista
     // os logs ainda não têm a linha nova, então espera o servidor.
@@ -50,9 +53,11 @@ export function useHidratacao(portionMl: number) {
     try {
       await api.del("/api/water/last");
       reload();
+      return true;
     } catch (e) {
       if (prev) setData(prev);
       toastError(e, "Não foi possível tirar a água");
+      return false;
     } finally {
       setRemoving(false);
     }
