@@ -1,4 +1,4 @@
-import { MOOD_ORDER, type Mood, type WeekMood } from "@/lib/api-types";
+import { MOOD_ORDER, type Checkin, type Mood, type WeekMood } from "@/lib/api-types";
 
 /** Cor do ícone de humor na lista de registros (valência; do protótipo). */
 export const MOOD_RECORD_COLOR: Record<Mood, string> = {
@@ -63,6 +63,13 @@ export function dayMoodLabel(day: string, mood: Mood | null): string {
   return `${weekday}: ${mood ? MOOD_WORD[mood] : "sem registro"}`;
 }
 
+const DAY_MONTH_FMT = new Intl.DateTimeFormat("pt-BR", { day: "numeric", month: "long" });
+
+/** Rótulo acessível de um dia do mês: "7 de dezembro: bem" / "...: sem registro". */
+export function monthDayMoodLabel(day: string, mood: Mood | null): string {
+  return `${DAY_MONTH_FMT.format(parseDay(day))}: ${mood ? MOOD_WORD[mood] : "sem registro"}`;
+}
+
 /** Frase gentil da semana: celebra o leve, acolhe o difícil, nunca cobra. */
 export function weekSentence(days: WeekMood[]): string {
   const moods = days.map((d) => d.mood).filter((m): m is Mood => m !== null);
@@ -73,4 +80,38 @@ export function weekSentence(days: WeekMood[]): string {
   if (positive > heavy) return "Mais dias leves que pesados essa semana 🌿";
   if (heavy > positive) return "Semana mais puxada — tá tudo bem sentir isso 💜";
   return "Uma semana de altos e baixos — e você apareceu do mesmo jeito 💛";
+}
+
+/** Grade do mês (começa na segunda): `leading` espaços antes do dia 1 e cada dia com seu humor. */
+export function monthMoods(
+  month: string,
+  checkins: Checkin[],
+): { leading: number; days: { day: string; mood: Mood | null }[] } {
+  const [y, m] = month.split("-").map(Number);
+  const moodByDay = new Map(checkins.map((c) => [c.day, c.mood]));
+  const count = new Date(y, m, 0).getDate();
+  const days = Array.from({ length: count }, (_, i) => {
+    const day = `${month}-${String(i + 1).padStart(2, "0")}`;
+    return { day, mood: moodByDay.get(day) ?? null };
+  });
+  return { leading: (new Date(y, m - 1, 1).getDay() + 6) % 7, days };
+}
+
+/** Ansiedade de cada dia da semana, na ordem de `week`; sem registro = null. */
+export function weekAnxiety(checkins: Checkin[], week: string[]): (number | null)[] {
+  const byDay = new Map(checkins.map((c) => [c.day, c.anxiety]));
+  return week.map((d) => byDay.get(d) ?? null);
+}
+
+// Semana seg→dom, com o artigo de cada dia.
+const PEAK_DAY = ["na segunda", "na terça", "na quarta", "na quinta", "na sexta", "no sábado", "no domingo"];
+
+/** "Mais agitada na quarta" — o dia de maior ansiedade; null com menos de 2 registros. */
+export function anxietyPeakLabel(values: (number | null)[]): string | null {
+  if (values.filter((v) => v !== null).length < 2) return null;
+  let peak = -1;
+  values.forEach((v, i) => {
+    if (v !== null && (peak < 0 || v > (values[peak] as number))) peak = i;
+  });
+  return `Mais agitada ${PEAK_DAY[peak]}`;
 }
