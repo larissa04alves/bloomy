@@ -8,6 +8,7 @@ import {
   numberDraft,
   parseDraft,
   previewSummary,
+  recentSessionLabel,
   settleDraft,
 } from "./format";
 
@@ -84,5 +85,47 @@ describe("settleDraft", () => {
 describe("formatFocuses", () => {
   it("junta os rótulos PT com ponto médio", () => {
     expect(formatFocuses(["chest", "arms"])).toBe("Peito · Braços");
+  });
+});
+
+describe("recentSessionLabel", () => {
+  const base = {
+    id: "s1",
+    workoutName: "Treino B",
+    startedAt: "2026-12-03T13:00:00.000Z",
+    completedAt: "2026-12-03T13:48:00.000Z",
+    setsDone: 18,
+  };
+
+  it("monta título, detalhe e data", () => {
+    expect(recentSessionLabel(base)).toEqual({
+      title: "Treino B",
+      detail: "48 min · 18 séries",
+      date: "Qui, 3",
+    });
+  });
+
+  it("usa singular para 1 série", () => {
+    expect(recentSessionLabel({ ...base, setsDone: 1 }).detail).toBe("48 min · 1 série");
+  });
+
+  it("arredonda os minutos e tem mínimo de 1", () => {
+    expect(
+      recentSessionLabel({ ...base, completedAt: "2026-12-03T13:48:40.000Z" }).detail,
+    ).toBe("49 min · 18 séries");
+    expect(
+      recentSessionLabel({ ...base, completedAt: "2026-12-03T13:00:10.000Z" }).detail,
+    ).toBe("1 min · 18 séries");
+  });
+
+  it("a data é o dia BR da conclusão, não o UTC", () => {
+    // 01:30 UTC de sexta 4 = 22:30 de quinta 3 em Brasília
+    expect(
+      recentSessionLabel({
+        ...base,
+        startedAt: "2026-12-04T00:30:00.000Z",
+        completedAt: "2026-12-04T01:30:00.000Z",
+      }).date,
+    ).toBe("Qui, 3");
   });
 });

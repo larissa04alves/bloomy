@@ -18,6 +18,7 @@ import { formatFocuses } from "../hooks/format";
 export function TreinoList({
   workouts,
   startingId,
+  selectedId,
   onStart,
   onPreview,
   onEdit,
@@ -26,6 +27,8 @@ export function TreinoList({
 }: {
   workouts: WorkoutWithExercises[];
   startingId: string | null;
+  /** Treino cuja prévia está ao lado (tablet). */
+  selectedId?: string | null;
   onStart: (workoutId: string) => void;
   onPreview: (workout: WorkoutWithExercises) => void;
   onEdit: (workout: WorkoutWithExercises) => void;
@@ -60,6 +63,7 @@ export function TreinoList({
             workout={w}
             starting={startingId === w.id}
             disabled={startingId !== null}
+            selected={selectedId === w.id}
             onStart={() => onStart(w.id)}
             onPreview={() => onPreview(w)}
           />

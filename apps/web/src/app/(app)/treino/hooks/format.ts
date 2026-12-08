@@ -1,4 +1,5 @@
-import { FOCUS_LABELS, type Focus } from "@/lib/api-types";
+import { FOCUS_LABELS, type Focus, type RecentSession } from "@/lib/api-types";
+import { dayFor } from "@/server/shared/day";
 
 /** Segundos → "M:SS" (timer da sessão e do descanso). Ex.: 372 → "6:12". */
 export function mmss(totalSeconds: number): string {
@@ -60,4 +61,23 @@ export function previewSummary(exercises: { targetSets: number }[]): string {
 /** Focos → rótulos PT juntos. Ex.: ["chest", "arms"] → "Peito · Braços". */
 export function formatFocuses(focuses: Focus[]): string {
   return focuses.map((f) => FOCUS_LABELS[f]).join(" · ");
+}
+
+const WEEKDAYS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+
+/** Linha de "Últimas sessões". Ex.: { title: "Treino B", detail: "48 min · 18 séries", date: "Qui, 3" }. */
+export function recentSessionLabel(s: RecentSession): {
+  title: string;
+  detail: string;
+  date: string;
+} {
+  const completed = new Date(s.completedAt);
+  const min = Math.max(1, Math.round((completed.getTime() - new Date(s.startedAt).getTime()) / 60000));
+  const [y, m, d] = dayFor(completed).split("-").map(Number);
+  const weekday = WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
+  return {
+    title: s.workoutName,
+    detail: `${min} min · ${s.setsDone === 1 ? "1 série" : `${s.setsDone} séries`}`,
+    date: `${weekday}, ${d}`,
+  };
 }

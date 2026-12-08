@@ -167,6 +167,14 @@ export type Workout = {
 
 export type WorkoutWithExercises = Workout & { exercises: Exercise[] };
 
+export type RecentSession = {
+  id: string;
+  workoutName: string;
+  startedAt: string;
+  completedAt: string;
+  setsDone: number;
+};
+
 export type WorkoutSummary = {
   weekCount: number;
   weekTarget: number;

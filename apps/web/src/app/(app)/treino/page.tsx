@@ -1,39 +1,36 @@
 "use client";
 
 import { PlusIcon } from "@phosphor-icons/react";
-import { useCallback, useState } from "react";
 
 import { BicepsFlexedIcon } from "@/components/icons/biceps-flexed";
 import { LoadingOverlay } from "@/components/loading-overlay";
 import { Screen } from "@/components/screen";
-import { WideFrame } from "@/components/tablet-layout";
-import type { WorkoutWithExercises } from "@/lib/api-types";
+import { ByLayout, Column, Columns, WideFrame } from "@/components/tablet-layout";
 
+import { PreviaPainel } from "./components/PreviaPainel";
 import { PreviaTreino } from "./components/PreviaTreino";
 import { ResumoTreinoCard } from "./components/ResumoTreinoCard";
 import { SessaoAtiva } from "./components/SessaoAtiva";
 import { TreinoList } from "./components/TreinoList";
 import { TreinoModal } from "./components/TreinoModal";
-import { useBackStack, useDropStaleLayers } from "./hooks/useBackStack";
-import { useSessao } from "./hooks/useSessao";
-import { useTreinos } from "./hooks/useTreinos";
+import { UltimasSessoes } from "./components/UltimasSessoes";
+import { useTreinoPage } from "./hooks/useTreinoPage";
 
 export default function TreinoPage() {
-  const sessao = useSessao();
-  const treinos = useTreinos();
-  const [modalOpen, setModalOpen] = useState(false);
-  const [editing, setEditing] = useState<WorkoutWithExercises | undefined>(
-    undefined,
-  );
-  const [previewing, setPreviewing] = useState<WorkoutWithExercises | null>(null);
-  // A prévia também é uma camada: o voltar do celular fecha o sheet em vez de sair.
-  useBackStack(previewing ? 1 : 0, useCallback(() => setPreviewing(null), []));
-  useDropStaleLayers();
-
-  const openCreate = () => {
-    setEditing(undefined);
-    setModalOpen(true);
-  };
+  const {
+    sessao,
+    treinos,
+    ultimas,
+    previewing,
+    selectedId,
+    setPreviewingId,
+    closePreview,
+    startPreviewed,
+    exitSessao,
+    modal,
+    openCreate,
+    openEdit,
+  } = useTreinoPage();
 
   if (sessao.detail) {
     const workoutName =
@@ -41,73 +38,100 @@ export default function TreinoPage() {
         ?.name ?? "Treino";
     return (
       <div className="mx-auto flex w-full max-w-105 flex-1 flex-col">
-        <SessaoAtiva
-          sessao={sessao}
-          workoutName={workoutName}
-          onExit={() => {
-            sessao.reset();
-            treinos.reload(); // o card semanal foi buscado à parte — recarrega
-          }}
-        />
+        <SessaoAtiva sessao={sessao} workoutName={workoutName} onExit={exitSessao} />
       </div>
     );
   }
 
+  const resumo = treinos.summary ? <ResumoTreinoCard summary={treinos.summary} /> : null;
+
+  const lista = (
+    <>
+      <div className="flex items-center justify-between">
+        <h2 className="font-display text-base font-bold text-ink">Seus treinos</h2>
+        {treinos.workouts.length > 0 ? (
+          <button
+            type="button"
+            onClick={openCreate}
+            className="flex items-center gap-1 text-sm font-bold text-pink-deep"
+          >
+            <PlusIcon size={16} weight="bold" /> Novo treino
+          </button>
+        ) : null}
+      </div>
+
+      {treinos.loading && treinos.workouts.length === 0 ? null : (
+        <TreinoList
+          workouts={treinos.workouts}
+          startingId={sessao.startingId}
+          selectedId={selectedId}
+          onStart={sessao.start}
+          onPreview={setPreviewingId}
+          onEdit={openEdit}
+          onDelete={treinos.remove}
+          onCreate={openCreate}
+        />
+      )}
+    </>
+  );
+
+  const painel = previewing ? (
+    <PreviaPainel
+      workout={previewing}
+      starting={sessao.startingId !== null}
+      onStart={startPreviewed}
+    />
+  ) : null;
+
+  const sessoes = <UltimasSessoes sessions={ultimas} />;
+
   return (
     <WideFrame>
       <Screen title="Treino" subtitle="Escolha o treino de hoje">
-        {treinos.summary ? <ResumoTreinoCard summary={treinos.summary} /> : null}
-
-        <div className="flex items-center justify-between">
-          <h2 className="font-display text-base font-bold text-ink">
-            Seus treinos
-          </h2>
-          {treinos.workouts.length > 0 ? (
-            <button
-              type="button"
-              onClick={openCreate}
-              className="flex items-center gap-1 text-sm font-bold text-pink-deep"
-            >
-              <PlusIcon size={16} weight="bold" /> Novo treino
-            </button>
-          ) : null}
-        </div>
-
-        {treinos.loading && treinos.workouts.length === 0 ? null : (
-          <TreinoList
-            workouts={treinos.workouts}
-            startingId={sessao.startingId}
-            onStart={sessao.start}
-            onPreview={setPreviewing}
-            onEdit={(w) => {
-              setEditing(w);
-              setModalOpen(true);
-            }}
-            onDelete={treinos.remove}
-            onCreate={openCreate}
-          />
-        )}
-
-        <PreviaTreino
-          workout={previewing}
-          starting={sessao.startingId !== null}
-          onOpenChange={(open) => {
-            if (!open) window.history.back();
-          }}
-          onStart={async () => {
-            if (!previewing) return;
-            if (await sessao.start(previewing.id)) setPreviewing(null);
-          }}
+        <ByLayout
+          phone={
+            <>
+              {resumo}
+              {lista}
+              <PreviaTreino
+                workout={previewing}
+                starting={sessao.startingId !== null}
+                onOpenChange={(open) => {
+                  if (!open) closePreview();
+                }}
+                onStart={startPreviewed}
+              />
+            </>
+          }
+          portrait={
+            <>
+              {resumo}
+              <Columns className="grid-cols-2">
+                <Column>
+                  {lista}
+                  {sessoes}
+                </Column>
+                <Column>{painel}</Column>
+              </Columns>
+            </>
+          }
+          landscape={
+            <Columns className="grid-cols-3">
+              <Column>
+                {resumo}
+                {lista}
+              </Column>
+              <Column>{painel}</Column>
+              <Column>{sessoes}</Column>
+            </Columns>
+          }
         />
 
         <TreinoModal
-          open={modalOpen}
-          onOpenChange={setModalOpen}
-          editing={editing}
-          onSubmit={(input) => {
-            if (editing) treinos.edit(editing.id, input);
-            else treinos.create(input);
-          }}
+          open={modal.open}
+          onOpenChange={modal.setOpen}
+          editing={modal.editing}
+          onSubmit={modal.submit}
         />
 
         {treinos.creating ? (
