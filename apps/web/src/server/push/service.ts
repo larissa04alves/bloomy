@@ -59,6 +59,30 @@ export async function saveSubscription(
   return row;
 }
 
+/** Registra o token FCM do app Android como destino de push. Mesma regra de
+ *  `saveSubscription`: sem motivo (`wantsPush`) não grava e apaga o token; o upsert
+ *  por `endpoint` (que aqui guarda o token) passa o aparelho para a conta atual. */
+export async function saveFcmToken(
+  db: Db,
+  userId: string,
+  token: string,
+): Promise<PushSubscription | null> {
+  if (!(await wantsPush(db, userId))) {
+    await dropDeadSubscription(db, token);
+    return null;
+  }
+
+  const [row] = await db
+    .insert(pushSubscription)
+    .values({ userId, kind: "fcm", endpoint: token })
+    .onConflictDoUpdate({
+      target: pushSubscription.endpoint,
+      set: { userId, kind: "fcm", p256dh: null, auth: null },
+    })
+    .returning();
+  return row;
+}
+
 export async function listSubscriptions(
   db: Db,
   userId: string,

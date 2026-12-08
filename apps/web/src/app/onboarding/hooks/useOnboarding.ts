@@ -5,7 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { api } from "@/lib/api";
 import { maskBirthDate } from "@/lib/body";
-import { enablePush, pushStatus } from "@/lib/push";
+import { enablePush, pushPermission } from "@/lib/push";
 import {
   DEFAULT_GOAL_TARGETS,
   DEFAULT_PORTION_ML,
@@ -72,7 +72,7 @@ export function useOnboarding() {
   // Decidido no efeito, e não no render: `Notification.permission` não existe no SSR.
   const [askPush, setAskPush] = useState(false);
   useEffect(() => {
-    setAskPush(pushStatus() === "default");
+    void pushPermission().then((status) => setAskPush(status === "default"));
   }, []);
 
   const goTo = useCallback(

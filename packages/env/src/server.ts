@@ -55,6 +55,8 @@ export const env = createEnv({
     VAPID_PRIVATE_KEY: z.string().min(1).optional(),
     /** Identificação do responsável exigida pelo protocolo VAPID. */
     VAPID_SUBJECT: z.string().startsWith("mailto:").optional(),
+    /** JSON da service account do Firebase em base64: envio de push FCM (app Android). */
+    FIREBASE_SERVICE_ACCOUNT_BASE64: z.string().min(1).optional(),
     /** Autentica o agendador externo (cron-job.org) na rota de varredura. */
     CRON_SECRET: z.string().min(16).optional(),
 

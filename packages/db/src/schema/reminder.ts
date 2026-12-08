@@ -34,8 +34,10 @@ export const reminder = sqliteTable(
   ],
 );
 
-/** Subscription de Web Push — uma por navegador/aparelho, N por usuário.
- *  A identidade é o `endpoint`; o par (p256dh, auth) criptografa o payload. */
+/** Destino de push — um por navegador/aparelho, N por usuário.
+ *  A identidade é o `endpoint`. Em `webpush`, o par (p256dh, auth) criptografa o
+ *  payload. Em `fcm` (app Android), o `endpoint` guarda o token FCM do aparelho e
+ *  p256dh/auth ficam nulos. */
 export const pushSubscription = sqliteTable(
   "push_subscription",
   {
@@ -45,9 +47,10 @@ export const pushSubscription = sqliteTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
+    kind: text("kind", { enum: ["webpush", "fcm"] }).notNull().default("webpush"),
     endpoint: text("endpoint").notNull(),
-    p256dh: text("p256dh").notNull(),
-    auth: text("auth").notNull(),
+    p256dh: text("p256dh"),
+    auth: text("auth"),
     createdAt: timestampMs("created_at"),
   },
   (table) => [

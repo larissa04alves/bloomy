@@ -1,0 +1,26 @@
+{
+  "name": "@bloomy/mobile",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sync": "cap sync android",
+    "apk:debug": "cd android && ./gradlew assembleDebug",
+    "apk:release": "cap sync android && cd android && ./gradlew assembleRelease",
+    "check-types": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@capacitor/android": "catalog:",
+    "@capacitor/core": "catalog:",
+    "@capacitor/local-notifications": "catalog:",
+    "@capacitor/push-notifications": "catalog:",
+    "@capgo/capacitor-social-login": "catalog:",
+    "dotenv": "catalog:"
+  },
+  "devDependencies": {
+    "@bloomy/config": "workspace:*",
+    "@capacitor/cli": "catalog:",
+    "@types/node": "^22.13.14",
+    "typescript": "catalog:"
+  }
+}

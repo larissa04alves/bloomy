@@ -20,6 +20,8 @@ const PAYLOAD = JSON.stringify({
 const OPTIONS = { urgency: "high", TTL: 60, timeout: 10_000 } as const satisfies webpush.RequestOptions;
 
 export const webPushRestSender: RestPushSender = async (sub) => {
+  // O descanso no app Android é alarme local: o servidor nunca agenda para fcm.
+  if (sub.kind !== "webpush" || !sub.p256dh || !sub.auth) return "failed";
   if (!env.VAPID_SUBJECT || !env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY) return "failed";
   webpush.setVapidDetails(env.VAPID_SUBJECT, env.VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY);
   try {
