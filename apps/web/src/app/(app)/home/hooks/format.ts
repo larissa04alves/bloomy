@@ -1,4 +1,5 @@
-import type { DayPeriod, TodayPayload, WorkoutCard } from "@/lib/api-types";
+import type { DayPeriod, TodayPayload, WeekProgressDay, WorkoutCard } from "@/lib/api-types";
+import { progressCount } from "@/lib/progress";
 
 const GREETING: Record<DayPeriod, string> = {
   morning: "Bom dia",
@@ -79,18 +80,30 @@ export function dayProgress(today: TodayPayload): {
   total: number;
   ratio: number;
 } {
-  const hasWorkout = today.workout.state !== "none";
-  const done =
-    today.water.done +
-    today.meals.done +
-    today.meds.taken +
-    (today.workout.state === "done" ? 1 : 0);
-  const total =
-    today.water.target +
-    today.meals.target +
-    today.meds.total +
-    (hasWorkout ? 1 : 0);
+  const { done, total } = progressCount({
+    water: today.water,
+    meals: today.meals,
+    meds: today.meds,
+    workout: {
+      has: today.workout.state !== "none",
+      done: today.workout.state === "done",
+    },
+  });
   return { done, total, ratio: total > 0 ? Math.min(1, done / total) : 0 };
+}
+
+/** "N dias com mais da metade das metas" — dia sem meta (total 0) não conta. */
+export function weekProgressLabel(days: WeekProgressDay[]): string {
+  const n = days.filter((d) => d.total > 0 && d.done / d.total > 0.5).length;
+  return `${n} ${n === 1 ? "dia" : "dias"} com mais da metade das metas`;
+}
+
+const WEEKDAYS = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado", "Domingo"];
+
+/** Rótulo de acessibilidade do anel de um dia da semana (`index` 0 = segunda). */
+export function weekDayAriaLabel(d: WeekProgressDay, index: number): string {
+  const name = WEEKDAYS[index];
+  return d.future ? `${name}, ainda não chegou` : `${name}, ${d.done} de ${d.total} metas`;
 }
 
 /** Frase do bloco de progresso — muda de tom conforme o dia anda. */

@@ -452,3 +452,11 @@ export type CycleHistory = { sections: CycleHistorySection[] };
 export type CycleSettingsBody = { enabled?: boolean; hiddenSymptoms?: CycleSymptom[] };
 export type CycleDayBody = { flow: CycleFlow; symptoms: CycleSymptom[] };
 export type CycleAnchorBody = { kind: "pause_started"; day?: string } | { kind: "pack_extended" };
+
+/** Um dia da semana em `GET /api/today/week`. Dia futuro vem zerado. */
+export type WeekProgressDay = {
+  day: string; // YYYY-MM-DD, fuso BR
+  done: number;
+  total: number;
+  future: boolean;
+};
