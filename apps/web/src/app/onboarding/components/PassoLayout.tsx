@@ -50,7 +50,7 @@ export function PassoLayout({
   const t = TONE[tone];
 
   return (
-    <div className="flex min-h-dvh flex-col px-7 pt-4 pb-8">
+    <div className="flex min-h-app flex-col px-7 pt-4 pb-8">
       <div className="flex gap-1.5" aria-hidden>
         {Array.from({ length: total }, (_, i) => i + 1).map((n) => (
           <span

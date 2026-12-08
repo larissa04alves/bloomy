@@ -9,7 +9,7 @@ export default function LoginPage() {
 
   return (
     <div
-      className="relative flex min-h-dvh flex-col items-center overflow-hidden px-8 pt-12 pb-57 text-center"
+      className="relative flex min-h-app flex-col items-center overflow-hidden px-8 pt-12 pb-57 text-center"
       style={{
         background: "radial-gradient(120% 55% at 50% 0%, #EFE6FA, #FBFAFE 62%)",
       }}

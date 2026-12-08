@@ -21,7 +21,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
   return (
     <div
       className={cn(
-        "mx-auto flex min-h-dvh w-full max-w-105 flex-col bg-bg sm:shadow-device",
+        "mx-auto flex min-h-app w-full max-w-105 flex-col bg-bg sm:shadow-device",
         wide && "tablet:max-w-none tablet:shadow-none",
       )}
     >

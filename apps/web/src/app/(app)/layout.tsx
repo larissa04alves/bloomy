@@ -25,7 +25,7 @@ export default async function AppLayout({
   const showCycle = await isCycleEnabled(db, session.user.id);
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-app flex-col">
       <main className="flex flex-1 flex-col pb-2">{children}</main>
       <TabBar showCycle={showCycle} />
       <PushSync cycleEnabled={showCycle} />
