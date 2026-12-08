@@ -1,0 +1,4 @@
+.env
+android/app/google-services.json
+*.keystore
+android/keystore.properties

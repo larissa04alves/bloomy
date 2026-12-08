@@ -1,0 +1,5 @@
+{
+  "extends": "@bloomy/config/tsconfig.base.json",
+  "compilerOptions": { "noEmit": true },
+  "include": ["capacitor.config.ts"]
+}
