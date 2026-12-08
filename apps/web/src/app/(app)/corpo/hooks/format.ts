@@ -5,6 +5,28 @@ export function waterLevel(totalMl: number, goalMl: number): number {
   return goalMl > 0 ? Math.min(1, Math.max(0, totalMl / goalMl)) : 0;
 }
 
+const WEEKDAY_FMT = new Intl.DateTimeFormat("pt-BR", { weekday: "long" });
+
+/** Rótulo acessível da barra de um dia: "Segunda-feira, 1250 ml". */
+export function waterBarLabel(day: string, totalMl: number): string {
+  const [y, m, d] = day.split("-").map(Number);
+  const weekday = WEEKDAY_FMT.format(new Date(y, m - 1, d));
+  return `${weekday.charAt(0).toUpperCase()}${weekday.slice(1)}, ${totalMl} ml`;
+}
+
+/** Resumo da semana de água: só os dias até hoje entram na conta (M), com a média sobre eles. */
+export function waterWeekLabel(
+  days: { day: string; totalMl: number }[],
+  goalMl: number,
+  today: string,
+): string {
+  const elapsed = days.filter((d) => d.day <= today);
+  const hit = elapsed.filter((d) => d.totalMl >= goalMl).length;
+  const total = elapsed.reduce((sum, d) => sum + d.totalMl, 0);
+  const avg = elapsed.length > 0 ? Math.round(total / elapsed.length) : 0;
+  return `Meta batida em ${hit} de ${elapsed.length} dias · média ${avg} ml`;
+}
+
 /** Quantidades oferecidas como atalho no modal de água. */
 const WATER_PRESETS = [200, 250, 500, 750, 1000];
 

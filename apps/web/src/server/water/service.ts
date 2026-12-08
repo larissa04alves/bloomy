@@ -2,9 +2,9 @@ import "server-only";
 
 import type { Db } from "@bloomy/db";
 import { waterLog, type WaterLog } from "@bloomy/db/schema/body";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, gte, lte, sum } from "drizzle-orm";
 
-import { dayFor } from "@/server/shared/day";
+import { dayFor, weekDays } from "@/server/shared/day";
 
 export async function addWater(db: Db, userId: string, ml: number): Promise<WaterLog> {
   const [log] = await db
@@ -49,5 +49,23 @@ export async function getWaterDay(
     .where(and(eq(waterLog.userId, userId), eq(waterLog.day, day)))
     .orderBy(desc(waterLog.createdAt));
 
-  return { logs, totalMl: logs.reduce((sum, l) => sum + l.ml, 0) };
+  return { logs, totalMl: logs.reduce((acc, l) => acc + l.ml, 0) };
+}
+
+/** Total de água de cada dia da semana (seg→dom): uma consulta agrupada; dia sem registro = 0. */
+export async function waterWeek(
+  db: Db,
+  userId: string,
+  now: Date = new Date(),
+): Promise<{ day: string; totalMl: number }[]> {
+  const days = weekDays(dayFor(now));
+
+  const rows = await db
+    .select({ day: waterLog.day, totalMl: sum(waterLog.ml) })
+    .from(waterLog)
+    .where(and(eq(waterLog.userId, userId), gte(waterLog.day, days[0]), lte(waterLog.day, days[6])))
+    .groupBy(waterLog.day);
+
+  const byDay = new Map(rows.map((r) => [r.day, Number(r.totalMl)]));
+  return days.map((day) => ({ day, totalMl: byDay.get(day) ?? 0 }));
 }
