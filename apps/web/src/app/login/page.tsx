@@ -9,12 +9,13 @@ export default function LoginPage() {
 
   return (
     <div
-      className="relative flex min-h-app flex-col items-center overflow-hidden px-8 pt-12 pb-57 text-center"
+      className="relative flex min-h-app flex-col items-center overflow-hidden px-8 pt-12 pb-57 text-center tablet:pb-81"
       style={{
         background: "radial-gradient(120% 55% at 50% 0%, #EFE6FA, #FBFAFE 62%)",
       }}
     >
-      <div className="pointer-events-none absolute inset-x-0 bottom-0">
+      {/* No tablet o jardim para em 600px (na largura toda o SVG passaria de 400px de altura); o tablet:pb-81 acima é a altura dele nesse tamanho. */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 mx-auto max-w-150">
         <GardenBloom />
       </div>
 
@@ -38,7 +39,7 @@ export default function LoginPage() {
         </div>
       </div>
 
-      <div className="relative flex w-full flex-col items-center gap-3">
+      <div className="relative flex w-full max-w-89 flex-col items-center gap-3">
         <button
           type="button"
           onClick={signInWithGoogle}
