@@ -12,6 +12,10 @@ export const WIDE_ROUTES = [
   "/mente",
   "/ciclo",
   "/saude",
+  "/perfil",
+  "/metas",
+  "/notificacoes",
+  "/login",
 ] as const;
 
 export function AppFrame({ children }: { children: ReactNode }) {

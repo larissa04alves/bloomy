@@ -110,7 +110,7 @@ Bloomy é um jardim que cabe no bolso: cuidar de si tem o gesto de regar uma pla
 
 O sistema rejeita explicitamente o que o PRODUCT.md rejeita: nada de prontuário clínico (sem vermelho de alerta, sem jargão), nada de dashboard de performance fitness, nada de gamificação que envergonha, nada de cinza SaaS genérico. A emoção-alvo é alívio e carinho, não urgência.
 
-A tela é uma coluna mobile (342px de conteúdo, ~420px máx.), centrada sobre o fundo `board` lilás claro. Em tablet (largura ≥ 768px e altura ≥ 640px) as abas principais abrem em 2 colunas no retrato (conteúdo até 760px) e 3 na paisagem (≥ 1024px, até 1100px); a altura mínima mantém o celular deitado na coluna. Motion é curta e serve estado (150–250ms, ease-out), com `prefers-reduced-motion` sempre respeitado.
+A tela é uma coluna mobile (342px de conteúdo, ~420px máx.), centrada sobre o fundo `board` lilás claro. Em tablet (largura ≥ 768px e altura ≥ 640px) as abas principais, Perfil, Metas e Notificações abrem em 2 colunas no retrato (conteúdo até 760px) e 3 na paisagem (≥ 1024px, até 1100px), e o login ocupa a tela toda; a altura mínima mantém o celular deitado na coluna. Motion é curta e serve estado (150–250ms, ease-out), com `prefers-reduced-motion` sempre respeitado.
 
 **Key Characteristics:**
 - Tudo arredondado: nada de canto vivo; do chip (999px) ao bottom sheet (28px).
@@ -226,7 +226,7 @@ Fileira de 5 tiles 52×52 raio 16 com faces Phosphor. Selecionado = fundo `lilac
 - **Do** escurecer o texto secundário para ~`#6F6787` quando for corpo de leitura ≤14px (o `#8A82A0` do hifi fica abaixo de AA sobre `#FBFAFE`); manter `#8A82A0` apenas em metadados grandes/bold ou não-essenciais.
 - **Do** mostrar progresso pelo que foi feito ("5 de 8 copos", barra 62%) e tratar pendência com card tracejado neutro.
 - **Do** fornecer alternativa `prefers-reduced-motion` (crossfade ou corte seco) para toda transição.
-- **Do** centrar o app numa coluna ~420px sobre o `board` lilás no celular; só em tablet (largura ≥ 768px e altura ≥ 640px) as abas principais usam 2 colunas (retrato) ou 3 (paisagem).
+- **Do** centrar o app numa coluna ~420px sobre o `board` lilás no celular; só em tablet (largura ≥ 768px e altura ≥ 640px) as abas principais, Perfil, Metas e Notificações usam 2 colunas (retrato) ou 3 (paisagem).
 
 ### Don't:
 - **Don't** parecer **app clínico/hospitalar**: sem vermelho de alerta, sem jargão médico, sem densidade de prontuário (anti-referência do PRODUCT.md).
