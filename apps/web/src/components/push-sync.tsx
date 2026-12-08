@@ -1,7 +1,12 @@
 "use client";
 
+import type { Route } from "next";
+import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
+import { isNativeApp } from "@/lib/native";
+import { listenNativeNotifications } from "@/lib/native-push";
+import { safeNextPath } from "@/lib/next-path";
 import { resyncPush } from "@/lib/push";
 
 /** Refaz o registro deste aparelho a cada abertura do app, quando a permissão já foi
@@ -13,9 +18,15 @@ import { resyncPush } from "@/lib/push";
  *  Ligar o ciclo também refaz: com ele desligado e nenhum outro lembrete, o servidor
  *  descartou o endpoint (`wantsPush`), e o layout não remonta ao ativar. */
 export function PushSync({ cycleEnabled }: { cycleEnabled: boolean }) {
+  const router = useRouter();
   useEffect(() => {
     resyncPush();
   }, [cycleEnabled]);
+
+  useEffect(() => {
+    if (!isNativeApp()) return;
+    return listenNativeNotifications((url) => router.push(safeNextPath(url, window.location.origin) as Route));
+  }, [router]);
 
   return null;
 }

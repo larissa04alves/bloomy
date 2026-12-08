@@ -3,6 +3,8 @@ import { describe, expect, it } from "bun:test";
 import { ApiError } from "./api";
 import {
   isMissingSubscriptionError,
+  pushPermission,
+  pushStatus,
   sameApplicationServerKey,
   urlBase64ToUint8Array,
 } from "./push";
@@ -64,5 +66,12 @@ describe("isMissingSubscriptionError", () => {
 
   it("não trata um erro qualquer (rede fora, etc.) como benigno", () => {
     expect(isMissingSubscriptionError(new Error("network error"))).toBe(false);
+  });
+});
+
+describe("pushPermission", () => {
+  it("no navegador devolve o mesmo que pushStatus", async () => {
+    expect(await pushPermission()).toBe(pushStatus());
+    expect(await pushPermission()).toBe("unsupported");
   });
 });

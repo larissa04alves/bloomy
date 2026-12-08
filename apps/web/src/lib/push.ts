@@ -1,6 +1,13 @@
 "use client";
 
 import { api, ApiError } from "@/lib/api";
+import { isNativeApp } from "@/lib/native";
+import {
+  disableNativePush,
+  enableNativePush,
+  nativePushStatus,
+  unsubscribeNativeLocal,
+} from "@/lib/native-push";
 
 export const SW_PATH = "/sw.js";
 
@@ -30,6 +37,11 @@ export function pushStatus(): PushStatus {
   }
   if (!VAPID_PUBLIC_KEY) return "unconfigured";
   return Notification.permission;
+}
+
+/** Permissão deste aparelho: no app, a do Android (FCM); no navegador, `pushStatus()`. */
+export async function pushPermission(): Promise<PushStatus> {
+  return isNativeApp() ? nativePushStatus() : pushStatus();
 }
 
 /** A chave VAPID viaja em base64url sem padding; `applicationServerKey` quer bytes.
@@ -69,6 +81,7 @@ export function sameApplicationServerKey(
  * declarada é quando as pessoas aceitam.
  */
 export async function enablePush(): Promise<PushStatus> {
+  if (isNativeApp()) return enableNativePush();
   const status = pushStatus();
   if (status === "unsupported" || status === "unconfigured" || status === "denied") {
     return status;
@@ -102,10 +115,11 @@ export async function enablePush(): Promise<PushStatus> {
 
 /** Regrava este aparelho no servidor quando a permissão já foi dada, sem pedir permissão. */
 export function resyncPush(): void {
-  if (pushStatus() !== "granted") return;
   // Workaround consciente: falha aqui não interrompe ninguém e a próxima abertura
   // tenta de novo — só fica no console para diagnóstico.
-  enablePush().catch((e) => console.warn("[push] re-registro falhou", e));
+  pushPermission()
+    .then((status) => (status === "granted" ? enablePush() : undefined))
+    .catch((e) => console.warn("[push] re-registro falhou", e));
 }
 
 /** 404 no DELETE quer dizer que o servidor já não tem a linha — o `dispatch.ts` do
@@ -123,6 +137,7 @@ export function isMissingSubscriptionError(error: unknown): boolean {
  * tomar 410.
  */
 export async function disablePush(): Promise<void> {
+  if (isNativeApp()) return disableNativePush();
   if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
 
   const registration = await navigator.serviceWorker.getRegistration(SW_PATH);
@@ -139,6 +154,7 @@ export async function disablePush(): Promise<void> {
 
 /** Sem API: roda após excluir a conta, com a linha já apagada no cascade e a sessão morta (401). */
 export async function unsubscribeLocalPush(): Promise<void> {
+  if (isNativeApp()) return unsubscribeNativeLocal();
   if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
   try {
     const registration = await navigator.serviceWorker.getRegistration(SW_PATH);
