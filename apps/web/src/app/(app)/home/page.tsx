@@ -99,7 +99,7 @@ export default function HomePage() {
           portrait={
             <>
               {semana(false)}
-              <Columns className="grid-cols-[320px_1fr]">
+              <Columns className="grid-cols-[320px_minmax(0,1fr)]">
                 <Column>
                   {progresso}
                   {humor}
@@ -115,7 +115,7 @@ export default function HomePage() {
             </>
           }
           landscape={
-            <Columns className="grid-cols-[300px_1fr_300px]">
+            <Columns className="grid-cols-[300px_minmax(0,1fr)_300px]">
               <Column>
                 {progresso}
                 {humor}

@@ -37,5 +37,6 @@ export function Columns({
 }
 
 export function Column({ children }: { children: ReactNode }) {
-  return <div className="flex flex-col gap-4">{children}</div>;
+  // min-w-0: um texto longo de um card não pode alargar a coluna da grade.
+  return <div className="flex min-w-0 flex-col gap-4">{children}</div>;
 }
