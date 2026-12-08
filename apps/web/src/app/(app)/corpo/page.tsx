@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { Screen } from "@/components/screen";
+import { WideFrame } from "@/components/tablet-layout";
 import { type Meal, type MealType } from "@/lib/api-types";
 
 import { HidratacaoSection } from "./components/HidratacaoSection";
@@ -28,65 +29,67 @@ export default function CorpoPage() {
   const [editingMeal, setEditingMeal] = useState<Meal | null>(null);
 
   return (
-    <Screen title="Corpo" subtitle="Seu físico de hoje">
-      <ResumoCard
-        agua={{ done: hidr.totalMl, target: waterGoalMl }}
-        refeicoes={{ done: ref.count, target: mealsTarget }}
-        remedios={{ done: rem.taken, target: rem.total }}
-      />
+    <WideFrame>
+      <Screen title="Corpo" subtitle="Seu físico de hoje">
+        <ResumoCard
+          agua={{ done: hidr.totalMl, target: waterGoalMl }}
+          refeicoes={{ done: ref.count, target: mealsTarget }}
+          remedios={{ done: rem.taken, target: rem.total }}
+        />
 
-      <HidratacaoSection
-        totalMl={hidr.totalMl}
-        goalMl={waterGoalMl}
-        portionMl={waterPortionMl}
-        portionReady={portionReady}
-        onAddPortion={hidr.addPortion}
-        canAdd={hidr.canAdd}
-        canRemove={hidr.canRemove}
-        onRemoveLast={hidr.removeLast}
-        onOpenModal={() => setWaterOpen(true)}
-      />
+        <HidratacaoSection
+          totalMl={hidr.totalMl}
+          goalMl={waterGoalMl}
+          portionMl={waterPortionMl}
+          portionReady={portionReady}
+          onAddPortion={hidr.addPortion}
+          canAdd={hidr.canAdd}
+          canRemove={hidr.canRemove}
+          onRemoveLast={hidr.removeLast}
+          onOpenModal={() => setWaterOpen(true)}
+        />
 
-      <RefeicoesSection
-        meals={ref.meals}
-        pendingTypes={ref.pendingTypes}
-        onOpenModal={(t) => {
-          setEditingMeal(null);
-          setMealType(t);
-          setMealOpen(true);
-        }}
-        onEdit={(m) => {
-          setEditingMeal(m);
-          setMealOpen(true);
-        }}
-        onDelete={ref.deleteMeal}
-      />
+        <RefeicoesSection
+          meals={ref.meals}
+          pendingTypes={ref.pendingTypes}
+          onOpenModal={(t) => {
+            setEditingMeal(null);
+            setMealType(t);
+            setMealOpen(true);
+          }}
+          onEdit={(m) => {
+            setEditingMeal(m);
+            setMealOpen(true);
+          }}
+          onDelete={ref.deleteMeal}
+        />
 
-      <RemediosSection
-        intakes={rem.intakes}
-        onToggle={rem.toggle}
-        pill={rem.pill}
-        pillSubtitle={rem.pillSubtitle}
-        onTogglePill={rem.togglePill}
-      />
+        <RemediosSection
+          intakes={rem.intakes}
+          onToggle={rem.toggle}
+          pill={rem.pill}
+          pillSubtitle={rem.pillSubtitle}
+          onTogglePill={rem.togglePill}
+        />
 
-      <WaterModal
-        open={waterOpen}
-        onOpenChange={setWaterOpen}
-        onConfirm={hidr.addWater}
-        portionMl={waterPortionMl}
-        disabled={!hidr.canAdd}
-      />
-      <MealModal
-        open={mealOpen}
-        onOpenChange={setMealOpen}
-        initialType={mealType}
-        editing={editingMeal ? { type: editingMeal.type, items: editingMeal.items } : undefined}
-        onSubmit={(input) => {
-          if (editingMeal) ref.editMeal(editingMeal.id, input);
-          else ref.addMeal(input);
-        }}
-      />
-    </Screen>
+        <WaterModal
+          open={waterOpen}
+          onOpenChange={setWaterOpen}
+          onConfirm={hidr.addWater}
+          portionMl={waterPortionMl}
+          disabled={!hidr.canAdd}
+        />
+        <MealModal
+          open={mealOpen}
+          onOpenChange={setMealOpen}
+          initialType={mealType}
+          editing={editingMeal ? { type: editingMeal.type, items: editingMeal.items } : undefined}
+          onSubmit={(input) => {
+            if (editingMeal) ref.editMeal(editingMeal.id, input);
+            else ref.addMeal(input);
+          }}
+        />
+      </Screen>
+    </WideFrame>
   );
 }
