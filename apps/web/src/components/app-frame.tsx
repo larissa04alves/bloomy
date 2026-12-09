@@ -16,6 +16,7 @@ export const WIDE_ROUTES = [
   "/metas",
   "/notificacoes",
   "/login",
+  "/onboarding",
 ] as const;
 
 export function AppFrame({ children }: { children: ReactNode }) {

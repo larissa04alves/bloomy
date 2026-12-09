@@ -50,7 +50,9 @@ export function PassoLayout({
   const t = TONE[tone];
 
   return (
-    <div className="flex min-h-app flex-col px-7 pt-4 pb-8">
+    // Tablet em pé: zoom extra de 1.25 sobre o 1.125 do html. --zoom local = zoom total (1.125 × 1.25),
+    // para o min-h-app continuar dando a altura exata da tela.
+    <div className="flex min-h-app w-full flex-col px-7 pt-4 pb-8 tablet:mx-auto tablet:max-w-120 tablet:portrait:[--zoom:1.40625] tablet:portrait:[zoom:1.25]">
       <div className="flex gap-1.5" aria-hidden>
         {Array.from({ length: total }, (_, i) => i + 1).map((n) => (
           <span
