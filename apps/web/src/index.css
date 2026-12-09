@@ -12,6 +12,13 @@ html {
   }
 }
 
+/* Com o zoom no html, o Floating UI (posição dos menus do Base UI) mede o âncora em px da tela e
+   aplica o translate em px com zoom, jogando o menu para fora. Body posicionado vira o offsetParent,
+   e o Floating UI tira a escala dele (largura medida ÷ offsetWidth). */
+body {
+  position: relative;
+}
+
 @utility min-h-app {
   min-height: calc(100dvh / var(--zoom));
 }
