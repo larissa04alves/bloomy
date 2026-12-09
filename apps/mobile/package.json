@@ -14,6 +14,7 @@
     "@capacitor/core": "catalog:",
     "@capacitor/local-notifications": "catalog:",
     "@capacitor/push-notifications": "catalog:",
+    "@capgo/capacitor-health": "catalog:",
     "@capgo/capacitor-social-login": "catalog:",
     "dotenv": "catalog:"
   },
