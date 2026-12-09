@@ -33,7 +33,14 @@ import {
   revertPatch,
 } from "./format";
 
-export type PerfilSheet = "height" | "birthDate" | "deleteAccount" | "cycleMethod" | "currentPack" | "deleteCycle";
+export type PerfilSheet =
+  | "height"
+  | "birthDate"
+  | "deleteAccount"
+  | "cycleMethod"
+  | "currentPack"
+  | "deleteCycle"
+  | "deleteActivities";
 
 export type CicloStatus = "loading" | "error" | "inactive" | "on" | "off";
 
@@ -309,6 +316,20 @@ export function usePerfil() {
     }
   }, [cycleBusy, setCycleData, router]);
 
+  const [activitiesBusy, setActivitiesBusy] = useState(false);
+  const deleteActivities = useCallback(async () => {
+    if (activitiesBusy) return;
+    setActivitiesBusy(true);
+    try {
+      await api.del("/api/activities");
+      setSheet(null);
+    } catch {
+      toastError(null, "Não foi possível apagar as atividades. Tente de novo.");
+    } finally {
+      setActivitiesBusy(false);
+    }
+  }, [activitiesBusy]);
+
   const ready = profileData !== null && !session.isPending && !session.error;
 
   // A seção só existe depois do skeleton: o scroll nativo do #ciclo já passou.
@@ -338,10 +359,14 @@ export function usePerfil() {
     setSheetOpen: useCallback(
       (which: PerfilSheet, open: boolean) => {
         if (open) openSheet(which);
-        else if (!(which === "deleteAccount" && deleting) && !(which === "deleteCycle" && cycleBusy))
+        else if (
+          !(which === "deleteAccount" && deleting) &&
+          !(which === "deleteCycle" && cycleBusy) &&
+          !(which === "deleteActivities" && activitiesBusy)
+        )
           setSheet(null);
       },
-      [openSheet, deleting, cycleBusy],
+      [openSheet, deleting, cycleBusy, activitiesBusy],
     ),
 
     heightDraft,
@@ -383,6 +408,8 @@ export function usePerfil() {
     setCycleEnabled,
     saveMethod,
     deleteCycle,
+    activitiesBusy,
+    deleteActivities,
 
     pack:
       cycle && packNoun && packDraft
