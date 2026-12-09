@@ -4,16 +4,24 @@ import { PlusIcon } from "@phosphor-icons/react";
 
 import { BicepsFlexedIcon } from "@/components/icons/biceps-flexed";
 import { LoadingOverlay } from "@/components/loading-overlay";
-import { Screen } from "@/components/screen";
 import { ByLayout, Column, Columns, WideFrame } from "@/components/tablet-layout";
 
+import { AtividadesSemana, RegistrarAtividadeCartao, SemanaDescanso } from "./components/AtividadesSemana";
+import { DetalhePainel } from "./components/AtividadeDetalhe";
+import { CaloriasPorDia } from "./components/CaloriasPorDia";
+import { CapaTreino } from "./components/CapaTreino";
+import { DetalheAtividadeSheet } from "./components/DetalheAtividadeSheet";
+import { EscolherSemanaSheet } from "./components/EscolherSemanaSheet";
+import { FaixaTreino } from "./components/FaixaTreino";
 import { PreviaPainel } from "./components/PreviaPainel";
 import { PreviaTreino } from "./components/PreviaTreino";
-import { ResumoTreinoCard } from "./components/ResumoTreinoCard";
+import { RegistrarAtividadeSheet } from "./components/RegistrarAtividadeSheet";
 import { SessaoAtiva } from "./components/SessaoAtiva";
+import { MaisPraticou, SuaSemana } from "./components/SuaSemana";
 import { TreinoList } from "./components/TreinoList";
 import { TreinoModal } from "./components/TreinoModal";
 import { UltimasSessoes } from "./components/UltimasSessoes";
+import { weekLabel } from "./hooks/atividades";
 import { useTreinoPage } from "./hooks/useTreinoPage";
 
 export default function TreinoPage() {
@@ -30,6 +38,11 @@ export default function TreinoPage() {
     modal,
     openCreate,
     openEdit,
+    aba,
+    setAba,
+    atividades,
+    registrar,
+    layout,
   } = useTreinoPage();
 
   if (sessao.detail) {
@@ -43,7 +56,39 @@ export default function TreinoPage() {
     );
   }
 
-  const resumo = treinos.summary ? <ResumoTreinoCard summary={treinos.summary} /> : null;
+  const capa =
+    layout === "phone" ? (
+      <CapaTreino aba={aba} onAba={setAba} summary={treinos.summary} atividades={atividades} />
+    ) : (
+      <FaixaTreino
+        aba={aba}
+        onAba={setAba}
+        summary={treinos.summary}
+        atividades={atividades}
+        portrait={layout === "portrait"}
+      />
+    );
+
+  const registrarCartao = registrar.supported ? <RegistrarAtividadeCartao onClick={registrar.open} /> : null;
+  const semana = atividades.week;
+  const listaAtividades = (
+    <AtividadesSemana
+      atividades={atividades}
+      registrar={registrarCartao}
+      selectedId={atividades.selected?.id}
+      descanso={false}
+    />
+  );
+  const detalheAtividade = !semana ? null : semana.items.length === 0 ? (
+    <SemanaDescanso range={weekLabel(atividades.start, atividades.today).range} />
+  ) : (
+    <DetalhePainel
+      detail={atividades.detail}
+      today={atividades.today}
+      onRemove={atividades.remove}
+      onUnlink={atividades.unlink}
+    />
+  );
 
   const lista = (
     <>
@@ -87,25 +132,57 @@ export default function TreinoPage() {
 
   return (
     <WideFrame>
-      <Screen title="Treino" subtitle="Escolha o treino de hoje">
-        <ByLayout
-          phone={
-            <>
-              {resumo}
-              {lista}
-              <PreviaTreino
-                workout={previewing}
-                starting={sessao.startingId !== null}
-                onOpenChange={(open) => {
-                  if (!open) closePreview();
-                }}
-                onStart={startPreviewed}
-              />
-            </>
-          }
-          portrait={
-            <>
-              {resumo}
+      <div className="flex flex-col gap-4 px-5.5 pt-6 pb-4">
+        {capa}
+        {aba === "atividades" ? (
+          <ByLayout
+            phone={<AtividadesSemana atividades={atividades} registrar={registrarCartao} />}
+            portrait={
+              <>
+                {semana ? (
+                  <div className="grid grid-cols-2 items-start gap-3">
+                    <SuaSemana week={semana} today={atividades.today} praticou />
+                    <CaloriasPorDia week={semana} today={atividades.today} />
+                  </div>
+                ) : null}
+                <Columns className="grid-cols-2">
+                  <Column>{listaAtividades}</Column>
+                  <Column>{detalheAtividade}</Column>
+                </Columns>
+              </>
+            }
+            landscape={
+              <Columns className="grid-cols-3">
+                <Column>{listaAtividades}</Column>
+                <Column>{detalheAtividade}</Column>
+                <Column>
+                  {semana ? (
+                    <>
+                      <SuaSemana week={semana} today={atividades.today} />
+                      <CaloriasPorDia week={semana} today={atividades.today} comVariacao />
+                      <MaisPraticou week={semana} />
+                    </>
+                  ) : null}
+                </Column>
+              </Columns>
+            }
+          />
+        ) : (
+          <ByLayout
+            phone={
+              <>
+                {lista}
+                <PreviaTreino
+                  workout={previewing}
+                  starting={sessao.startingId !== null}
+                  onOpenChange={(open) => {
+                    if (!open) closePreview();
+                  }}
+                  onStart={startPreviewed}
+                />
+              </>
+            }
+            portrait={
               <Columns className="grid-cols-2">
                 <Column>
                   {lista}
@@ -113,19 +190,20 @@ export default function TreinoPage() {
                 </Column>
                 <Column>{painel}</Column>
               </Columns>
-            </>
-          }
-          landscape={
-            <Columns className="grid-cols-3">
-              <Column>
-                {resumo}
-                {lista}
-              </Column>
-              <Column>{painel}</Column>
-              <Column>{sessoes}</Column>
-            </Columns>
-          }
-        />
+            }
+            landscape={
+              <Columns className="grid-cols-3">
+                <Column>{lista}</Column>
+                <Column>{painel}</Column>
+                <Column>{sessoes}</Column>
+              </Columns>
+            }
+          />
+        )}
+
+        {layout === "phone" ? <DetalheAtividadeSheet atividades={atividades} /> : null}
+        <EscolherSemanaSheet atividades={atividades} />
+        <RegistrarAtividadeSheet registrar={registrar} />
 
         <TreinoModal
           open={modal.open}
@@ -139,7 +217,7 @@ export default function TreinoPage() {
             <BicepsFlexedIcon animate size={40} className="text-pink-bright" />
           </LoadingOverlay>
         ) : null}
-      </Screen>
+      </div>
     </WideFrame>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { BellRingingIcon, TimerIcon } from "@phosphor-icons/react";
+import { BellRingingIcon, SneakerMoveIcon, TimerIcon, TrashIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
 
 import { IconChip } from "@/components/icon-chip";
@@ -36,11 +36,13 @@ export function TreinoSection({
   onAutoRestChange,
   restAlert,
   onRestAlertChange,
+  onDeleteActivities,
 }: {
   autoRest: boolean;
   onAutoRestChange: (next: boolean) => void;
   restAlert: boolean;
   onRestAlertChange: (next: boolean) => void;
+  onDeleteActivities: () => void;
 }) {
   return (
     <section className="flex flex-col gap-3">
@@ -59,6 +61,25 @@ export function TreinoSection({
         checked={restAlert}
         onToggle={onRestAlertChange}
       />
+      <div className="flex flex-col rounded-card bg-white p-2 shadow-card">
+        <div className="flex items-center gap-3 p-2">
+          <IconChip tone="lilac" icon={<SneakerMoveIcon size={22} weight="fill" />} size="lg" />
+          <div className="flex min-w-0 flex-1 flex-col">
+            <span className="font-display text-base font-bold text-ink">Atividades do Health Connect</span>
+            <span className="truncate text-xs font-semibold text-ink-read">registradas pela aba Treino</span>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={onDeleteActivities}
+          className="flex w-full items-center gap-3 rounded-control px-2 py-3 text-left text-sm font-bold text-ink-read"
+        >
+          <span className="grid size-8 shrink-0 place-items-center rounded-[14px] bg-lilac-tint-soft text-ink-read">
+            <TrashIcon size={18} weight="fill" />
+          </span>
+          Apagar atividades importadas
+        </button>
+      </div>
     </section>
   );
 }

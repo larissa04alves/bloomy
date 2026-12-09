@@ -4,6 +4,7 @@ import type { Db } from "@bloomy/db";
 
 import { DEFAULT_GOAL_TARGETS, type WeekProgressDay } from "@/lib/api-types";
 import { progressCount } from "@/lib/progress";
+import { movedOn } from "@/server/activity/service";
 import { getPillToday } from "@/server/cycle/service";
 import { ensureGoals } from "@/server/goals/service";
 import { getMealsDay } from "@/server/meals/service";
@@ -13,7 +14,6 @@ import { dayFor, weekDays } from "@/server/shared/day";
 import { portions } from "@/server/shared/units";
 import { getWaterDay } from "@/server/water/service";
 import { listWorkouts } from "@/server/workout/service";
-import { completedSessionOn } from "@/server/workout/session";
 
 /** Progresso de cada dia da semana (seg→dom) com a mesma conta da Hoje.
  *  Metas, perfil e treinos são lidos uma vez; dia futuro não consulta nada. */
@@ -40,7 +40,7 @@ export async function weekProgress(
         getMealsDay(db, userId, day),
         getIntakesDay(db, userId, day),
         getPillToday(db, userId, day),
-        completedSessionOn(db, userId, day),
+        movedOn(db, userId, day),
       ]);
 
       const { done, total } = progressCount({

@@ -18,7 +18,8 @@ export function pickWorkoutOfDay<T>(workouts: T[], userId: string, day: string):
   return workouts[hash(`${userId}:${day}`) % workouts.length]!;
 }
 
-/** Estado do card de Treino. Precedência: sessão aberta > concluída hoje > sorteio. */
+/** Estado do card de Treino. Precedência: sessão aberta > movimento hoje (sessão ou
+ *  atividade) > sorteio. */
 export function workoutCard({
   workouts,
   activeWorkoutId,
@@ -28,7 +29,7 @@ export function workoutCard({
 }: {
   workouts: { id: string; name: string }[];
   activeWorkoutId: string | null;
-  completed: { workoutId: string; name: string } | null;
+  completed: { name: string } | null;
   userId: string;
   day: string;
 }): WorkoutCard {

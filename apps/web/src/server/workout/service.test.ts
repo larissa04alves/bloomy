@@ -1,9 +1,10 @@
 import { afterAll, describe, expect, test } from "bun:test";
 
 import { goal } from "@bloomy/db/schema/goals";
-import { exerciseCatalog } from "@bloomy/db/schema/workout";
+import { exerciseCatalog, workoutSession } from "@bloomy/db/schema/workout";
 
-import { DEFAULT_GOAL_TARGETS } from "@/lib/api-types";
+import { DEFAULT_GOAL_TARGETS, type ActivityRegistration } from "@/lib/api-types";
+import { registerActivities } from "@/server/activity/service";
 import { cleanupTestDbs, createTestDb, createTestUser } from "@/server/shared/test-db";
 
 import { createWorkout, listWorkouts, summarizeWorkouts, workoutSummary } from "./service";
@@ -123,5 +124,52 @@ describe("vários grupos musculares", () => {
     expect(w.exercises[0].muscleGroups).toEqual(["legs", "glutes"]);
     // catálogo usa o grupo do catálogo: não grava grupos próprios
     expect(w.exercises[1].muscleGroups).toEqual([]);
+  });
+});
+
+describe("workoutSummary conta qualquer movimento", () => {
+  const br = (day: string, hhmm: string) => new Date(`${day}T${hhmm}:00-03:00`);
+  const now = br("2026-12-09", "12:00"); // quarta; semana de 07/12
+  const loose = (hcId: string, day: string): ActivityRegistration => ({
+    hcId,
+    type: "crossTraining",
+    startedAt: br(day, "07:00").toISOString(),
+    endedAt: br(day, "07:50").toISOString(),
+    kcal: null,
+    hrAvg: null,
+    hrMax: null,
+    hrSamples: [],
+    distanceM: null,
+    steps: null,
+    source: null,
+    linkSessionId: null,
+  });
+
+  test("sessão que cruza a meia-noite conta no dia do fim; atividade solta também conta", async () => {
+    const db = await createTestDb();
+    const userId = await createTestUser(db);
+    const w = await createWorkout(db, userId, { name: "Pernas", focuses: ["legs"], exercises: [] });
+    await db.insert(workoutSession).values({
+      userId,
+      workoutId: w.id,
+      day: "2026-12-08",
+      startedAt: br("2026-12-08", "23:40"),
+      completedAt: br("2026-12-09", "00:30"),
+    });
+    await registerActivities(db, userId, [loose("a", "2026-12-07")]);
+
+    const r = await workoutSummary(db, userId, now);
+
+    expect(r.weekDays).toEqual([true, false, true, false, false, false, false]);
+    expect(r.weekCount).toBe(2);
+    expect(r.streak).toBe(1);
+  });
+
+  test("três dias seguidos de atividade solta fazem streak 3", async () => {
+    const db = await createTestDb();
+    const userId = await createTestUser(db);
+    await registerActivities(db, userId, ["2026-12-07", "2026-12-08", "2026-12-09"].map((d) => loose(d, d)));
+
+    expect((await workoutSummary(db, userId, now)).streak).toBe(3);
   });
 });

@@ -4,6 +4,7 @@ import type { Db } from "@bloomy/db";
 import type { Appointment } from "@bloomy/db/schema/health";
 
 import { DEFAULT_GOAL_TARGETS, type TodayPayload } from "@/lib/api-types";
+import { movedOn } from "@/server/activity/service";
 import { getPillToday } from "@/server/cycle/service";
 import { ensureGoals } from "@/server/goals/service";
 import { nextAppointment } from "@/server/health/service";
@@ -13,7 +14,7 @@ import { getCheckin } from "@/server/mind/service";
 import { ensureProfile } from "@/server/profile/service";
 import { portions } from "@/server/shared/units";
 import { getWaterDay } from "@/server/water/service";
-import { completedSessionOn, getActiveSession } from "@/server/workout/session";
+import { getActiveSession } from "@/server/workout/session";
 import { listWorkouts } from "@/server/workout/service";
 
 import { firstName, periodFor } from "./greeting";
@@ -42,7 +43,7 @@ export async function getToday(
       nextAppointment(db, user.id, now),
       listWorkouts(db, user.id),
       getActiveSession(db, user.id),
-      completedSessionOn(db, user.id, day),
+      movedOn(db, user.id, day),
       ensureGoals(db, user.id),
       ensureProfile(db, user.id),
       getPillToday(db, user.id, day),

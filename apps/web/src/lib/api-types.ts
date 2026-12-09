@@ -468,3 +468,78 @@ export type WeekProgressDay = {
   total: number;
   future: boolean;
 };
+
+/** Uma atividade do Health Connect como o app lê no aparelho e envia ao servidor. */
+export type HealthActivityInput = {
+  hcId: string; // platformId do Health Connect
+  type: string; // workoutType cru
+  startedAt: string; // ISO
+  endedAt: string; // ISO
+  kcal: number | null;
+  hrAvg: number | null;
+  hrMax: number | null;
+  hrSamples: number[]; // bpm, no máximo 60 pontos
+  distanceM: number | null;
+  steps: number | null;
+  source: string | null;
+};
+
+/** Item do `POST /api/activities`: a atividade marcada e, se for o caso, a sessão do
+ *  Bloomy a que ela se junta (o servidor revalida a sobreposição). */
+export type ActivityRegistration = HealthActivityInput & { linkSessionId: string | null };
+
+/** Uma linha da aba Atividades: sessão concluída do Bloomy ou atividade solta. */
+export type ActivityItem =
+  | {
+      kind: "session";
+      id: string;
+      day: string;
+      name: string;
+      startedAt: string;
+      endedAt: string;
+      setsDone: number;
+      kcal: number | null; // da atividade ligada
+      linkedActivityId: string | null;
+    }
+  | {
+      kind: "imported";
+      id: string;
+      day: string;
+      type: string;
+      startedAt: string;
+      endedAt: string;
+      kcal: number | null;
+      source: string | null;
+    };
+
+/** `GET /api/activities?week=` */
+export type ActivityWeek = {
+  start: string; // segunda, YYYY-MM-DD
+  days: boolean[]; // 7 (seg..dom): dia com movimento
+  totals: { kcal: number; minutes: number };
+  /** Semana atual: a passada até o mesmo dia da semana; senão, a anterior inteira. */
+  previous: { kcal: number; minutes: number };
+  kcalByDay: number[];
+  prevKcalByDay: number[]; // semana anterior inteira
+  items: ActivityItem[]; // mais recente primeiro
+  firstWeek: string | null; // segunda da semana do primeiro registro
+};
+
+export type ActivityDetail = HealthActivityInput & {
+  id: string;
+  day: string;
+  linkedSessionId: string | null;
+};
+
+/** `GET /api/activities/recent`: o que já existe nos últimos dias, para a gaveta
+ *  marcar "Já registrada", a sessão sobreposta e os conflitos. */
+export type ActivityMatchContext = {
+  sessions: { id: string; name: string; startedAt: string; endedAt: string; linked: boolean }[];
+  imported: { hcId: string; type: string; startedAt: string; endedAt: string; linked: boolean }[];
+};
+
+/** `GET /api/sessions/[id]`: sessão concluída com a atividade do relógio ligada. */
+export type SessionWithActivity = SessionDetail & { name: string; activity: ActivityDetail | null };
+
+/** Linha de `GET /api/activities/weeks` (gaveta "Escolher semana"). */
+export type ActivityWeekSummary = { start: string; kcal: number; count: number };

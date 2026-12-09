@@ -1,5 +1,8 @@
 import { describe, expect, test } from "bun:test";
 
+import type { ActivityRegistration } from "@/lib/api-types";
+import { registerActivities } from "@/server/activity/service";
+
 import {
   completeAppointment,
   createAppointment,
@@ -18,6 +21,22 @@ import { completeSession, startSession } from "@/server/workout/session";
 import { getToday } from "./service";
 
 const USER = { id: "user-test", name: "Larissa Silva" };
+
+const brAt = (day: string, hhmm: string) => new Date(`${day}T${hhmm}:00-03:00`);
+const looseActivity = (hcId: string, day: string, from = "07:00", to = "07:50"): ActivityRegistration => ({
+  hcId,
+  type: "crossTraining",
+  startedAt: brAt(day, from).toISOString(),
+  endedAt: brAt(day, to).toISOString(),
+  kcal: null,
+  hrAvg: null,
+  hrMax: null,
+  hrSamples: [],
+  distanceM: null,
+  steps: null,
+  source: null,
+  linkSessionId: null,
+});
 
 describe("getToday", () => {
   test("banco vazio: metas default, tudo zerado e convites", async () => {
@@ -244,5 +263,18 @@ describe("getToday", () => {
       await setCycleEnabled(db, USER.id, false);
       expect((await getToday(db, USER, "2026-11-05")).meds).toEqual({ taken: 0, total: 0 });
     });
+  });
+});
+
+describe("getToday com atividade do Health Connect", () => {
+  test("só uma atividade solta hoje: treino feito com o nome do tipo", async () => {
+    const db = await createTestDb();
+    await createTestUser(db);
+    const now = brAt("2026-12-09", "12:00");
+    await registerActivities(db, USER.id, [looseActivity("a", "2026-12-09")]);
+
+    const today = await getToday(db, USER, "2026-12-09", now);
+
+    expect(today.workout).toEqual({ state: "done", name: "CrossFit" });
   });
 });

@@ -12,6 +12,7 @@ import {
 } from "@/components/tablet-layout";
 
 import { AlturaSheet } from "./components/AlturaSheet";
+import { ApagarAtividadesSheet } from "./components/ApagarAtividadesSheet";
 import { ApagarCicloSheet } from "./components/ApagarCicloSheet";
 import { CartelaAtualSheet } from "./components/CartelaAtualSheet";
 import { CicloSection } from "./components/CicloSection";
@@ -62,6 +63,7 @@ export default function PerfilPage() {
       onAutoRestChange={(next) => void perfil.setAutoRest(next)}
       restAlert={perfil.restAlert}
       onRestAlertChange={(next) => void perfil.setRestAlert(next)}
+      onDeleteActivities={() => perfil.openSheet("deleteActivities")}
     />
   );
   const ciclo = (
@@ -185,6 +187,13 @@ export default function PerfilPage() {
           onOpenChange={(open) => perfil.setSheetOpen("deleteCycle", open)}
           deleting={perfil.cycleBusy}
           onDelete={() => void perfil.deleteCycle()}
+        />
+
+        <ApagarAtividadesSheet
+          open={perfil.isOpen("deleteActivities")}
+          onOpenChange={(open) => perfil.setSheetOpen("deleteActivities", open)}
+          deleting={perfil.activitiesBusy}
+          onDelete={() => void perfil.deleteActivities()}
         />
 
         <ExcluirContaSheet
