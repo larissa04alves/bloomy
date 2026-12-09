@@ -12,15 +12,17 @@ const REGISTRATION_TIMEOUT_MS = 10_000;
 /** `Importance.High` do plugin: som + heads-up. */
 const IMPORTANCE_HIGH = 4;
 
-const loadPush = async () => (await import("@capacitor/push-notifications")).PushNotifications;
-const loadLocal = async () => (await import("@capacitor/local-notifications")).LocalNotifications;
+// Devolve o plugin dentro de um objeto: o proxy do Capacitor tem um `then` falso, e
+// uma promise resolvida direto com ele nunca termina.
+const loadPush = async () => ({ push: (await import("@capacitor/push-notifications")).PushNotifications });
+const loadLocal = async () => ({ local: (await import("@capacitor/local-notifications")).LocalNotifications });
 
 function toStatus(receive: string): PushStatus {
   return receive === "granted" || receive === "denied" ? receive : "default";
 }
 
 export async function nativePushStatus(): Promise<PushStatus> {
-  const { receive } = await (await loadPush()).checkPermissions();
+  const { receive } = await (await loadPush()).push.checkPermissions();
   return toStatus(receive);
 }
 
@@ -31,7 +33,7 @@ let channelsReady: Promise<void> | null = null;
  *  O canal não aceita padrão de vibração, só liga/desliga. */
 export function ensureNativeChannels(): Promise<void> {
   channelsReady ??= (async () => {
-    const local = await loadLocal();
+    const { local } = await loadLocal();
     const base = { importance: IMPORTANCE_HIGH, vibration: true } as const;
     await local.createChannel({ id: "reminders", name: "Lembretes", ...base });
     await local.createChannel({ id: "rest", name: "Fim do descanso", ...base });
@@ -42,7 +44,7 @@ export function ensureNativeChannels(): Promise<void> {
   return channelsReady;
 }
 
-async function waitForToken(push: Awaited<ReturnType<typeof loadPush>>): Promise<string> {
+async function waitForToken(push: Awaited<ReturnType<typeof loadPush>>["push"]): Promise<string> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const handles: { remove: () => Promise<void> }[] = [];
   try {
@@ -63,7 +65,7 @@ async function waitForToken(push: Awaited<ReturnType<typeof loadPush>>): Promise
 }
 
 export async function enableNativePush(): Promise<PushStatus> {
-  const push = await loadPush();
+  const { push } = await loadPush();
   let { receive } = await push.checkPermissions();
   if (receive !== "granted") receive = (await push.requestPermissions()).receive;
   if (receive !== "granted") return toStatus(receive);
@@ -76,7 +78,7 @@ export async function enableNativePush(): Promise<PushStatus> {
 }
 
 async function dropNativeToken(): Promise<void> {
-  await (await loadPush()).unregister();
+  await (await loadPush()).push.unregister();
   localStorage.removeItem(FCM_TOKEN_KEY);
 }
 
@@ -112,7 +114,7 @@ export function listenNativeNotifications(open: (url: string) => void): () => vo
   let cancelled = false;
 
   void (async () => {
-    const [push, local] = await Promise.all([loadPush(), loadLocal()]);
+    const [{ push }, { local }] = await Promise.all([loadPush(), loadLocal()]);
     if (cancelled) return;
     handles.push(
       push.addListener("pushNotificationActionPerformed", (a) => {

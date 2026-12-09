@@ -9,7 +9,9 @@ import { isNativeApp } from "@/lib/native";
 /** Única porta para o Health Connect. O plugin entra por `import()` para o navegador
  *  nunca carregá-lo; todo caminho passa antes por `healthAvailable()`. */
 
-const loadHealth = async () => (await import("@capgo/capacitor-health")).Health;
+// Devolve o módulo, não o plugin: o proxy do Capacitor tem um `then` falso, e uma
+// promise resolvida com ele nunca termina.
+const loadHealth = () => import("@capgo/capacitor-health");
 
 const READ_TYPES: HealthDataType[] = ["workouts", "calories", "heartRate", "distance", "steps"];
 const WINDOW_DAYS = 7;
@@ -20,7 +22,7 @@ const MAX_HR_SAMPLES = 60;
 export async function healthAvailable(): Promise<"ok" | "not-installed" | "unsupported"> {
   if (!isNativeApp() || !Capacitor.isPluginAvailable("Health")) return "unsupported";
   try {
-    const { available } = await (await loadHealth()).isAvailable();
+    const { available } = await (await loadHealth()).Health.isAvailable();
     return available ? "ok" : "not-installed";
   } catch {
     return "unsupported";
@@ -30,18 +32,18 @@ export async function healthAvailable(): Promise<"ok" | "not-installed" | "unsup
 /** Só a leitura de exercícios é obrigatória; sem calorias ou FC a atividade entra sem
  *  esses números. */
 export async function ensureHealthAccess(): Promise<"granted" | "denied"> {
-  const status = await (await loadHealth()).requestAuthorization({ read: READ_TYPES, write: [] });
+  const status = await (await loadHealth()).Health.requestAuthorization({ read: READ_TYPES, write: [] });
   return status.readAuthorized.includes("workouts") ? "granted" : "denied";
 }
 
 export async function openHealthSettings(): Promise<void> {
-  await (await loadHealth()).openHealthConnectSettings();
+  await (await loadHealth()).Health.openHealthConnectSettings();
 }
 
 /** Últimos 7 dias, mais recente primeiro. FC, calorias e passos de cada sessão vêm da
  *  janela dela; tipo sem permissão vira `null`. */
 export async function readRecentActivities(now = new Date()): Promise<HealthActivityInput[]> {
-  const health = await loadHealth();
+  const { Health: health } = await loadHealth();
   const { workouts } = await health.queryWorkouts({
     startDate: new Date(now.getTime() - WINDOW_DAYS * 864e5).toISOString(),
     endDate: now.toISOString(),

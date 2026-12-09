@@ -68,12 +68,14 @@ export function createNativeRestAlarmClient(deps: {
   };
 }
 
-const loadLocal = async () => (await import("@capacitor/local-notifications")).LocalNotifications;
+// Devolve o plugin dentro de um objeto: o proxy do Capacitor tem um `then` falso, e
+// uma promise resolvida direto com ele nunca termina.
+const loadLocal = async () => ({ local: (await import("@capacitor/local-notifications")).LocalNotifications });
 
 async function scheduleNative(at: Date): Promise<void> {
   const { ensureNativeChannels } = await import("@/lib/native-push");
   await ensureNativeChannels();
-  const local = await loadLocal();
+  const { local } = await loadLocal();
   let { display } = await local.checkPermissions();
   if (display !== "granted") display = (await local.requestPermissions()).display;
   if (display !== "granted") {
@@ -95,7 +97,7 @@ async function scheduleNative(at: Date): Promise<void> {
 }
 
 async function cancelNative(): Promise<void> {
-  await (await loadLocal()).cancel({ notifications: [{ id: REST_NOTIFICATION_ID }] });
+  await (await loadLocal()).local.cancel({ notifications: [{ id: REST_NOTIFICATION_ID }] });
 }
 
 async function deviceEndpoint(): Promise<string | null> {
