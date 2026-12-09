@@ -468,3 +468,18 @@ export type WeekProgressDay = {
   total: number;
   future: boolean;
 };
+
+/** Uma atividade do Health Connect como o app lê no aparelho e envia ao servidor. */
+export type HealthActivityInput = {
+  hcId: string; // platformId do Health Connect
+  type: string; // workoutType cru
+  startedAt: string; // ISO
+  endedAt: string; // ISO
+  kcal: number | null;
+  hrAvg: number | null;
+  hrMax: number | null;
+  hrSamples: number[]; // bpm, no máximo 60 pontos
+  distanceM: number | null;
+  steps: number | null;
+  source: string | null;
+};
