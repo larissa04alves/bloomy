@@ -11,6 +11,7 @@ export function BottomSheet({
   open,
   onOpenChange,
   title,
+  subtitle,
   icon,
   tone,
   footer,
@@ -19,6 +20,7 @@ export function BottomSheet({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: string;
+  subtitle?: string;
   icon: ReactNode;
   tone: Tone;
   footer?: ReactNode;
@@ -35,9 +37,14 @@ export function BottomSheet({
           <div className="mx-auto mt-2 mb-1 h-1.25 w-10 shrink-0 rounded-full bg-control-off" />
           <div className="flex shrink-0 items-center gap-3 px-5.5 pt-2">
             <IconChip tone={tone} icon={icon} />
-            <Drawer.Title className="font-display text-lg font-bold text-ink">
-              {title}
-            </Drawer.Title>
+            <div className="flex min-w-0 flex-col">
+              <Drawer.Title className="font-display text-lg font-bold text-ink">
+                {title}
+              </Drawer.Title>
+              {subtitle ? (
+                <p className="text-xs font-semibold text-ink-read">{subtitle}</p>
+              ) : null}
+            </div>
           </div>
           <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5.5 pt-4 pb-2 scrollbar-none [&::-webkit-scrollbar]:hidden">
             {children}
