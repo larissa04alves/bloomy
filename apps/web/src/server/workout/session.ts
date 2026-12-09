@@ -260,6 +260,19 @@ export async function getActiveSession(
   return buildSessionDetail(db, active, userId);
 }
 
+/** Qualquer sessão da pessoa (aberta ou concluída), com exercícios e séries. */
+export async function getSessionDetail(
+  db: Db,
+  userId: string,
+  sessionId: string,
+): Promise<SessionDetail | null> {
+  const [s] = await db
+    .select()
+    .from(workoutSession)
+    .where(and(eq(workoutSession.id, sessionId), eq(workoutSession.userId, userId)));
+  return s ? buildSessionDetail(db, s, userId) : null;
+}
+
 /** Últimas sessões concluídas (mais recente primeiro), com o nº de séries feitas. */
 export async function listRecentSessions(
   db: Db,
