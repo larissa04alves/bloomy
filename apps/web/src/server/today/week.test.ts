@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 
+import type { ActivityRegistration } from "@/lib/api-types";
 import { progressCount } from "@/lib/progress";
+import { registerActivities } from "@/server/activity/service";
 import { addMeal } from "@/server/meals/service";
 import { createMedication, markIntake } from "@/server/medications/service";
 import { dayFor } from "@/server/shared/day";
@@ -11,6 +13,22 @@ import { getToday } from "./service";
 import { weekProgress } from "./week";
 
 const USER = { id: "user-test", name: "Larissa Silva" };
+
+const brAt = (day: string, hhmm: string) => new Date(`${day}T${hhmm}:00-03:00`);
+const looseActivity = (hcId: string, day: string, from = "07:00", to = "07:50"): ActivityRegistration => ({
+  hcId,
+  type: "crossTraining",
+  startedAt: brAt(day, from).toISOString(),
+  endedAt: brAt(day, to).toISOString(),
+  kcal: null,
+  hrAvg: null,
+  hrMax: null,
+  hrSamples: [],
+  distanceM: null,
+  steps: null,
+  source: null,
+  linkSessionId: null,
+});
 
 describe("weekProgress", () => {
   test("7 dias, de segunda a domingo", async () => {
@@ -84,5 +102,20 @@ describe("weekProgress", () => {
     const row = days.find((d) => d.day === dayFor(now));
 
     expect(row).toMatchObject({ ...expected, future: false });
+  });
+});
+
+describe("weekProgress com atividade do Health Connect", () => {
+  test("atividade solta marca o treino do dia como feito", async () => {
+    const db = await createTestDb();
+    await createTestUser(db);
+    const now = brAt("2026-12-09", "12:00");
+    const before = await weekProgress(db, USER.id, now);
+    await registerActivities(db, USER.id, [looseActivity("a", "2026-12-08")]);
+
+    const after = await weekProgress(db, USER.id, now);
+
+    expect(after[1].done).toBe(before[1].done + 1);
+    expect(after[1].total).toBe(before[1].total + 1);
   });
 });

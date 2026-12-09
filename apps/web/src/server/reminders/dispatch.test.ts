@@ -7,6 +7,8 @@ import { eq } from "drizzle-orm";
 
 import { activateCycle, saveDay, setPillTaken } from "@/server/cycle/service";
 import { cleanupTestDbs, createTestDb, createTestUser } from "@/server/shared/test-db";
+import type { ActivityRegistration } from "@/lib/api-types";
+import { registerActivities } from "@/server/activity/service";
 import { createMedication, deactivateMedication } from "@/server/medications/service";
 import { createWorkout } from "@/server/workout/service";
 import { startSession } from "@/server/workout/session";
@@ -16,6 +18,7 @@ import {
   loadCycle,
   loadLowStock,
   loadReminderRows,
+  loadWorkout,
   markLowStockNotified,
   SEND_OPTIONS,
 } from "./dispatch";
@@ -342,5 +345,53 @@ describe("markLowStockNotified", () => {
     await markLowStockNotified(db, med.id, first);
     await markLowStockNotified(db, med.id, new Date("2026-12-04T12:00:00Z"));
     expect(await notifiedAt(db, med.id)).toEqual(first);
+  });
+});
+
+const brAt = (day: string, hhmm: string) => new Date(`${day}T${hhmm}:00-03:00`);
+const looseActivity = (hcId: string, day: string, from = "07:00", to = "07:50"): ActivityRegistration => ({
+  hcId,
+  type: "crossTraining",
+  startedAt: brAt(day, from).toISOString(),
+  endedAt: brAt(day, to).toISOString(),
+  kcal: null,
+  hrAvg: null,
+  hrMax: null,
+  hrSamples: [],
+  distanceM: null,
+  steps: null,
+  source: null,
+  linkSessionId: null,
+});
+
+describe("loadWorkout", () => {
+  const setupWorkout = async () => {
+    const db = await createTestDb();
+    const userId = await createTestUser(db);
+    const w = await createWorkout(db, userId, { name: "Pernas", focuses: ["legs"], exercises: [] });
+    return { db, userId, workoutId: w.id };
+  };
+
+  test("atividade solta registrada hoje conta como treino feito", async () => {
+    const { db, userId } = await setupWorkout();
+    expect((await loadWorkout(db, userId, "2026-12-09")).doneToday).toBe(false);
+
+    await registerActivities(db, userId, [looseActivity("a", "2026-12-09")]);
+
+    expect(await loadWorkout(db, userId, "2026-12-09")).toEqual({ hasActive: true, doneToday: true });
+  });
+
+  test("sessão que começou ontem 23:40 e terminou hoje 00:30 conta hoje", async () => {
+    const { db, userId, workoutId } = await setupWorkout();
+    await db.insert(workoutSession).values({
+      userId,
+      workoutId,
+      day: "2026-12-08",
+      startedAt: brAt("2026-12-08", "23:40"),
+      completedAt: brAt("2026-12-09", "00:30"),
+    });
+
+    expect((await loadWorkout(db, userId, "2026-12-09")).doneToday).toBe(true);
+    expect((await loadWorkout(db, userId, "2026-12-08")).doneToday).toBe(false);
   });
 });

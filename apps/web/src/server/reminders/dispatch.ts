@@ -17,6 +17,7 @@ import webpush from "web-push";
 
 import { env } from "@bloomy/env/server";
 import { DEFAULT_GOAL_TARGETS } from "@/lib/api-types";
+import { movedOn } from "@/server/activity/service";
 import { getCycleState, listDays, pillTodayFrom } from "@/server/cycle/service";
 import { deducePeriods } from "@/server/cycle/calc";
 import { addDays, dayFor, daysBetween, previousDay } from "@/server/shared/day";
@@ -470,27 +471,17 @@ export async function markLowStockNotified(db: Db, medicationId: string, now: Da
 /** O app não guarda quais dias da semana a pessoa treina (o onboarding grava só o
  *  número). Por isso a checagem é "existe treino cadastrado" + "já treinou hoje" —
  *  limitação registrada no spec. */
-async function loadWorkout(db: Db, userId: string, day: string) {
-  const [actives, done] = await Promise.all([
+export async function loadWorkout(db: Db, userId: string, day: string) {
+  const [actives, moved] = await Promise.all([
     db
       .select({ id: workout.id })
       .from(workout)
       .where(and(eq(workout.userId, userId), eq(workout.active, true)))
       .limit(1),
-    db
-      .select({ id: workoutSession.id })
-      .from(workoutSession)
-      .where(
-        and(
-          eq(workoutSession.userId, userId),
-          eq(workoutSession.day, day),
-          isNotNull(workoutSession.completedAt),
-        ),
-      )
-      .limit(1),
+    movedOn(db, userId, day),
   ]);
 
-  return { hasActive: actives.length > 0, doneToday: done.length > 0 };
+  return { hasActive: actives.length > 0, doneToday: moved !== null };
 }
 
 async function loadMind(db: Db, userId: string, day: string) {

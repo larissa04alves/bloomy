@@ -62,7 +62,7 @@ describe("workoutCard", () => {
   });
 
   it("concluído hoje → done, sem sugerir outro", () => {
-    expect(workoutCard({ ...base, completed: { workoutId: "a", name: "Peito e tríceps" } })).toEqual({
+    expect(workoutCard({ ...base, completed: { name: "Peito e tríceps" } })).toEqual({
       state: "done",
       name: "Peito e tríceps",
     });
@@ -72,7 +72,7 @@ describe("workoutCard", () => {
     const card = workoutCard({
       ...base,
       activeWorkoutId: "c",
-      completed: { workoutId: "a", name: "Peito e tríceps" },
+      completed: { name: "Peito e tríceps" },
     });
     expect(card).toEqual({ state: "active", id: "c", name: "Pernas" });
   });

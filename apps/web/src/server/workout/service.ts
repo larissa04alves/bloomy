@@ -4,14 +4,14 @@ import type { Db } from "@bloomy/db";
 import {
   exercise,
   workout,
-  workoutSession,
   type Exercise,
   type Workout,
 } from "@bloomy/db/schema/workout";
 import { goal } from "@bloomy/db/schema/goals";
-import { and, asc, eq, inArray, isNotNull } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 
 import { DEFAULT_GOAL_TARGETS, FOCUS_VALUES } from "@/lib/api-types";
+import { movementDays } from "@/server/activity/service";
 import { dayFor } from "@/server/shared/day";
 
 export type Focus = Workout["focuses"][number];
@@ -199,11 +199,6 @@ export async function workoutSummary(
   userId: string,
   now: Date = new Date(),
 ): Promise<{ weekCount: number; weekTarget: number; streak: number; weekDays: boolean[] }> {
-  const weekTarget = await weekTargetFor(db, userId);
-  const sessions = await db
-    .select({ day: workoutSession.day })
-    .from(workoutSession)
-    .where(and(eq(workoutSession.userId, userId), isNotNull(workoutSession.completedAt)));
-
-  return { weekTarget, ...summarizeWorkouts(sessions.map((s) => s.day), now) };
+  const [weekTarget, days] = await Promise.all([weekTargetFor(db, userId), movementDays(db, userId)]);
+  return { weekTarget, ...summarizeWorkouts(days, now) };
 }
