@@ -26,7 +26,10 @@ export default async function AppLayout({
 
   return (
     <div className="flex min-h-app flex-col">
-      <main className="flex flex-1 flex-col pb-2">{children}</main>
+      {/* Respiro para o fim da página não ficar escondido atrás da ilha do TabBar. */}
+      <main className="flex flex-1 flex-col pb-[calc(6rem+env(safe-area-inset-bottom))]">
+        {children}
+      </main>
       <TabBar showCycle={showCycle} />
       <PushSync cycleEnabled={showCycle} />
     </div>

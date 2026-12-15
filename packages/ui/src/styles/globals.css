@@ -85,6 +85,7 @@
   --shadow-btn-peach: 0 8px 20px rgba(232, 145, 111, 0.35);
   --shadow-sheet: 0 -12px 40px rgba(59, 53, 82, 0.25);
   --shadow-device: 0 22px 50px rgba(120, 86, 164, 0.16);
+  --shadow-island: 0 10px 30px rgba(120, 86, 164, 0.18), 0 2px 6px rgba(120, 86, 164, 0.08);
 
   --font-display: var(--font-quicksand);
   --font-sans: var(--font-nunito);
